@@ -100,35 +100,52 @@
           <div id="authErrorActions" class="hidden pt-1 border-t border-rose-500/20 flex items-center justify-end gap-2"></div>
         </div>
 
-        <!-- INFO / SUCCESS BANNER -->
+        <!-- SUCCESS BANNER -->
         <div id="authSuccess" class="hidden mb-3 p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2">
           <i class="fa-solid fa-circle-check flex-shrink-0 mt-0.5"></i>
           <span id="authSuccessMsg" class="leading-relaxed">Success</span>
         </div>
 
-        <!-- EMAIL VERIFICATION PENDING PANEL -->
-        <div id="authVerifyPendingBox" class="hidden space-y-3 text-center py-1">
-          <div class="w-11 h-11 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto text-base">
-            <i class="fa-solid fa-envelope-circle-check"></i>
-          </div>
-          <div class="space-y-1">
-            <h2 class="text-sm font-bold text-white">Verify your Gmail</h2>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              We sent a confirmation link to <span id="pendingVerifyEmailText" class="text-indigo-300 font-semibold break-all"></span>.
-            </p>
-            <p class="text-[11px] text-slate-500 leading-relaxed">
-              Click the link in your inbox—you’ll be signed in automatically once confirmed.
+        <!-- VERIFICATION CODE ENTRY FORM -->
+        <form id="authVerifyCodeForm" onsubmit="handleVerifyCodeSubmit(event)" class="hidden space-y-3">
+          <div class="text-center space-y-1">
+            <div class="w-10 h-10 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto text-sm">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h2 class="text-sm font-bold text-white">Enter Verification Code</h2>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              Code sent to <span id="pendingVerifyEmailText" class="text-indigo-300 font-semibold break-all"></span>
             </p>
           </div>
-          <div class="pt-2 space-y-2">
-            <button type="button" id="resendVerificationBtn" onclick="handleResendVerification()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs transition border border-slate-700/80">
-              Resend Verification Email
+
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Authentication Code</label>
+            <input
+              type="text"
+              id="authVerificationCode"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="10"
+              required
+              class="w-full bg-slate-900/90 text-white text-center font-mono text-base tracking-[0.25em] border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"
+              placeholder="123456"
+            >
+          </div>
+
+          <button type="submit" id="verifyCodeBtn" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold rounded-xl text-xs transition shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2">
+            <i id="verifyCodeSpinner" class="hidden fa-solid fa-circle-notch fa-spin text-xs"></i>
+            <span id="verifyCodeBtnText">Verify &amp; Enter</span>
+          </button>
+
+          <div class="pt-1 flex items-center justify-between text-xs">
+            <button type="button" id="resendVerificationBtn" onclick="handleResendVerification()" class="text-slate-400 hover:text-indigo-400 font-medium transition">
+              Resend code
             </button>
-            <button type="button" onclick="resetVerificationStateToSignIn()" class="w-full py-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium transition">
+            <button type="button" onclick="resetVerificationStateToSignIn()" class="text-indigo-400 hover:text-indigo-300 font-medium transition">
               Back to Sign In
             </button>
           </div>
-        </div>
+        </form>
 
         <!-- SIGN IN / SIGN UP FORM -->
         <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3">
@@ -889,6 +906,7 @@
     let activeUserUid = null;
     let authMode = 'signin';
     let pendingVerificationEmail = '';
+    let pendingVerificationUsername = '';
     let activeMainView = 'home';
     let activeSubjectId = null;
     window.activeClassroomSubjectId = null;
@@ -3440,7 +3458,7 @@
     };
 
     // =========================================================================
-    // SUPABASE AUTHENTICATION UI & LOGIC
+    // SUPABASE AUTHENTICATION WITH EMAIL VERIFICATION CODE (OTP)
     // =========================================================================
 
     function clearAuthBanners() {
@@ -3478,17 +3496,13 @@
         };
         errActions.appendChild(btn);
         errActions.classList.remove('hidden');
-      } else if (options.showResendVerification && options.email) {
+      } else if (options.showVerifyCodePrompt && options.email) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 font-semibold text-[11px] transition';
-        btn.innerText = 'Resend Verification Email';
-        btn.onclick = async () => {
-          btn.disabled = true;
-          btn.innerText = 'Sending...';
-          await resendSupabaseVerificationEmail(options.email);
-          btn.disabled = false;
-          btn.innerText = 'Resend Verification Email';
+        btn.innerText = 'Enter Code';
+        btn.onclick = () => {
+          showVerificationCodeScreen(options.email, '');
         };
         errActions.appendChild(btn);
         errActions.classList.remove('hidden');
@@ -3516,31 +3530,45 @@
       btn.disabled = isLoading;
       spinner.classList.toggle('hidden', !isLoading);
       if (isLoading) {
-        text.innerText = authMode === 'signup' ? 'Creating Account...' : 'Signing In...';
+        text.innerText = authMode === 'signup' ? 'Sending Code...' : 'Signing In...';
       } else {
         text.innerText = authMode === 'signup' ? 'Sign Up' : 'Sign In';
       }
+    }
+
+    function setVerifyCodeLoading(isLoading) {
+      const btn = document.getElementById('verifyCodeBtn');
+      const spinner = document.getElementById('verifyCodeSpinner');
+      const text = document.getElementById('verifyCodeBtnText');
+      if (!btn) return;
+      btn.disabled = isLoading;
+      spinner.classList.toggle('hidden', !isLoading);
+      text.innerText = isLoading ? 'Verifying...' : 'Verify & Enter';
     }
 
     function isValidGmailAddress(email) {
       return /^[^\s@]+@(gmail\.com|googlemail\.com)$/i.test((email || '').trim());
     }
 
-    function showPendingVerificationScreen(email) {
+    function showVerificationCodeScreen(email, username = '') {
       pendingVerificationEmail = email;
+      if (username) pendingVerificationUsername = username;
       clearAuthBanners();
       document.getElementById('authTabsContainer').classList.add('hidden');
       document.getElementById('authForm').classList.add('hidden');
       document.getElementById('authFooterToggleBox').classList.add('hidden');
       document.getElementById('pendingVerifyEmailText').innerText = email;
-      document.getElementById('authSubtitle').innerText = 'Confirm your Gmail to continue';
-      document.getElementById('authVerifyPendingBox').classList.remove('hidden');
+      document.getElementById('authVerificationCode').value = '';
+      document.getElementById('authSubtitle').innerText = 'Verify your account with code';
+      document.getElementById('authVerifyCodeForm').classList.remove('hidden');
+      setTimeout(() => document.getElementById('authVerificationCode').focus(), 50);
     }
 
     window.resetVerificationStateToSignIn = function() {
       const savedEmail = pendingVerificationEmail;
       pendingVerificationEmail = '';
-      document.getElementById('authVerifyPendingBox').classList.add('hidden');
+      pendingVerificationUsername = '';
+      document.getElementById('authVerifyCodeForm').classList.add('hidden');
       document.getElementById('authTabsContainer').classList.remove('hidden');
       document.getElementById('authForm').classList.remove('hidden');
       document.getElementById('authFooterToggleBox').classList.remove('hidden');
@@ -3550,22 +3578,20 @@
       }
     };
 
-    async function resendSupabaseVerificationEmail(email) {
+    async function resendSupabaseVerificationCode(email) {
       const targetEmail = (email || pendingVerificationEmail || document.getElementById('authEmail').value || '').trim().toLowerCase();
       if (!targetEmail) {
         showAuthError('Enter your Gmail address first.');
         return;
       }
-      const redirectTo = `${window.location.origin}${window.location.pathname}`;
       const { error } = await supabase.auth.resend({
         type: 'signup',
-        email: targetEmail,
-        options: { emailRedirectTo: redirectTo }
+        email: targetEmail
       });
       if (error) {
         showAuthError(mapSupabaseAuthError(error));
       } else {
-        showAuthSuccess(`Verification email resent to ${targetEmail}. Check your inbox or spam folder.`);
+        showAuthSuccess(`A new verification code was sent to ${targetEmail}.`);
       }
     }
 
@@ -3575,10 +3601,53 @@
         btn.disabled = true;
         btn.innerText = 'Sending...';
       }
-      await resendSupabaseVerificationEmail(pendingVerificationEmail);
+      await resendSupabaseVerificationCode(pendingVerificationEmail);
       if (btn) {
         btn.disabled = false;
-        btn.innerText = 'Resend Verification Email';
+        btn.innerText = 'Resend code';
+      }
+    };
+
+    window.handleVerifyCodeSubmit = async function(e) {
+      e.preventDefault();
+      clearAuthBanners();
+
+      const email = (pendingVerificationEmail || document.getElementById('authEmail').value || '').trim().toLowerCase();
+      const token = document.getElementById('authVerificationCode').value.trim();
+
+      if (!email) {
+        showAuthError('Missing Gmail address. Go back and enter your Gmail.');
+        return;
+      }
+      if (!token) {
+        showAuthError('Please enter the verification code sent to your Gmail.');
+        return;
+      }
+
+      setVerifyCodeLoading(true);
+      try {
+        const { data, error } = await supabase.auth.verifyOtp({
+          email,
+          token,
+          type: 'email'
+        });
+
+        if (error) {
+          showAuthError(mapSupabaseAuthError(error));
+          return;
+        }
+
+        if (data && data.user) {
+          await syncSupabaseProfile(data.user, pendingVerificationUsername);
+        }
+
+        if (data && data.session && data.user) {
+          startAuthenticatedWorkspace(normalizeSupabaseUser(data.user));
+        }
+      } catch (err) {
+        showAuthError(mapSupabaseAuthError(err));
+      } finally {
+        setVerifyCodeLoading(false);
       }
     };
 
@@ -3590,10 +3659,13 @@
         return 'Invalid Gmail address or password. Please check your credentials and try again.';
       }
       if (lower.includes('email not confirmed')) {
-        return 'Your Gmail address has not been verified yet. Please click the confirmation link sent to your inbox.';
+        return 'Your Gmail address has not been verified yet. Enter the verification code sent to your inbox.';
       }
       if (lower.includes('user already registered') || lower.includes('already been registered')) {
         return 'This Gmail address is already registered. Please sign in instead.';
+      }
+      if (lower.includes('token has expired') || lower.includes('invalid') && lower.includes('otp')) {
+        return 'The verification code is invalid or expired. Request a new code and try again.';
       }
       if (lower.includes('password should be at least')) {
         return 'Password must be at least 6 characters long.';
@@ -3630,7 +3702,7 @@
     window.switchAuthTab = function(mode) {
       authMode = mode;
       clearAuthBanners();
-      document.getElementById('authVerifyPendingBox').classList.add('hidden');
+      document.getElementById('authVerifyCodeForm').classList.add('hidden');
       document.getElementById('authTabsContainer').classList.remove('hidden');
       document.getElementById('authForm').classList.remove('hidden');
       document.getElementById('authFooterToggleBox').classList.remove('hidden');
@@ -3651,7 +3723,7 @@
         nameInput.required = true;
         passInput.setAttribute('autocomplete', 'new-password');
         submitText.innerText = 'Sign Up';
-        subtitle.innerText = 'Create a new account with Gmail';
+        subtitle.innerText = 'Create an account & verify with code';
         footerBtn.innerHTML = 'Already have an account? <span class="text-indigo-400 font-semibold underline underline-offset-2">Sign In</span>';
       } else {
         tabSignIn.className = 'flex-1 py-1.5 rounded-lg transition text-white bg-indigo-600';
@@ -3691,12 +3763,10 @@
 
       try {
         if (authMode === 'signup') {
-          const redirectTo = `${window.location.origin}${window.location.pathname}`;
           const { data, error } = await supabase.auth.signUp({
             email,
             password,
             options: {
-              emailRedirectTo: redirectTo,
               data: {
                 username,
                 display_name: username,
@@ -3711,8 +3781,6 @@
             return;
           }
 
-          // Supabase returns a user object with an empty `identities` array when email confirmation is enabled
-          // and the email is already registered in auth.users.
           if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
             showAuthError('This Gmail address is already registered. Please sign in instead.', {
               showSwitchToSignIn: true
@@ -3724,13 +3792,11 @@
             await syncSupabaseProfile(data.user, username);
           }
 
-          // If email confirmation is required, session is null until the user clicks the email link
           if (data && !data.session) {
-            showPendingVerificationScreen(email);
+            showVerificationCodeScreen(email, username);
+            showAuthSuccess(`Verification code sent to ${email}.`);
             return;
           }
-
-          // If email confirmation is disabled on the project, session is immediate and onAuthStateChange enters the app
         } else {
           const { data, error } = await supabase.auth.signInWithPassword({
             email,
@@ -3740,7 +3806,7 @@
           if (error) {
             const isUnconfirmed = /email not confirmed/i.test(error.message || '');
             showAuthError(mapSupabaseAuthError(error), {
-              showResendVerification: isUnconfirmed,
+              showVerifyCodePrompt: isUnconfirmed,
               email
             });
             return;
@@ -3810,6 +3876,8 @@
 
     function startAuthenticatedWorkspace(normalizedUser) {
       currentUser = normalizedUser;
+      pendingVerificationEmail = '';
+      pendingVerificationUsername = '';
       localStorage.setItem(SESSION_KEY, JSON.stringify({
         uid: normalizedUser.uid,
         name: normalizedUser.displayName,
@@ -3857,7 +3925,6 @@
       document.getElementById('authScreen').classList.remove('hidden');
     }
 
-    // Hydrate cached session immediately while Supabase verifies token
     try {
       const cachedRaw = localStorage.getItem(SESSION_KEY);
       if (cachedRaw) {
@@ -3869,16 +3936,8 @@
       }
     } catch (_) {}
 
-    // Listen to Supabase Auth state changes (including automatic login upon email verification redirect)
     supabase.auth.onAuthStateChange(async (event, session) => {
       if (session && session.user) {
-        // Clean URL hash/query parameters left behind after email confirmation redirect
-        if (window.location.hash && (window.location.hash.includes('access_token') || window.location.hash.includes('type=signup'))) {
-          window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-        } else if (window.location.search && window.location.search.includes('code=')) {
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }
-
         const normalized = normalizeSupabaseUser(session.user);
         startAuthenticatedWorkspace(normalized);
 
@@ -3886,17 +3945,7 @@
           syncSupabaseProfile(session.user);
         }
       } else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
-        // Check if URL contains an auth error (e.g. expired confirmation link)
-        const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
-        const queryParams = new URLSearchParams(window.location.search || '');
-        const urlErrorDesc = hashParams.get('error_description') || queryParams.get('error_description');
-
         handleSignedOutState();
-
-        if (urlErrorDesc) {
-          showAuthError(decodeURIComponent(urlErrorDesc.replace(/\+/g, ' ')));
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }
       }
     });
   </script>
