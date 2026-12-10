@@ -1,0 +1,3904 @@
+<!DOCTYPE html>
+<html lang="en" class="overflow-hidden overscroll-none h-full w-full select-none">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ClassLog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html { color-scheme: dark; }
+
+    input, textarea, select {
+      color: #f8fafc;
+      font-size: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: manipulation;
+    }
+    select option {
+      background-color: #131622;
+      color: #f8fafc;
+    }
+    @media (min-width: 768px) {
+      input, textarea, select {
+        font-size: 0.75rem;
+      }
+    }
+    input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
+    textarea { resize: none; }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+
+    .glass-panel {
+      background: rgba(19, 22, 34, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    .pt-safe { padding-top: max(0.5rem, env(safe-area-inset-top)); }
+
+    #lightboxImage {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+  </style>
+</head>
+<body class="dark bg-[#0b0d14] text-slate-100 antialiased selection:bg-indigo-500 selection:text-white overflow-hidden h-full w-full select-none">
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="hidden h-full w-full overflow-hidden flex items-center justify-center p-4 bg-[#0b0d14] text-slate-100">
+    <div class="w-full max-w-xs">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-indigo-600 text-white text-lg shadow-lg shadow-indigo-600/30 mb-2.5">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <h1 class="text-lg font-bold tracking-tight text-white">ClassLog</h1>
+        <p id="authSubtitle" class="text-xs text-slate-400 mt-0.5">Sign in to your workspace</p>
+      </div>
+
+      <div class="glass-panel border border-slate-800/80 rounded-2xl p-5 shadow-xl">
+        <div id="authTabsContainer" class="flex rounded-xl bg-slate-900 p-1 mb-4 text-xs font-medium">
+          <button type="button" id="tabSignIn" onclick="switchAuthTab('signin')" class="flex-1 py-1.5 rounded-lg transition text-white bg-indigo-600">Sign In</button>
+          <button type="button" id="tabSignUp" onclick="switchAuthTab('signup')" class="flex-1 py-1.5 rounded-lg transition text-slate-400 hover:text-slate-200">Sign Up</button>
+        </div>
+
+        <!-- ERROR BANNER -->
+        <div id="authError" class="hidden mb-3 p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/30 text-rose-300 text-xs space-y-2">
+          <div class="flex items-start gap-2">
+            <i class="fa-solid fa-circle-exclamation flex-shrink-0 mt-0.5"></i>
+            <span id="authErrorMsg" class="leading-relaxed">Error</span>
+          </div>
+          <div id="authErrorActions" class="hidden pt-1 border-t border-rose-500/20 flex items-center justify-end gap-2"></div>
+        </div>
+
+        <!-- INFO / SUCCESS BANNER -->
+        <div id="authSuccess" class="hidden mb-3 p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2">
+          <i class="fa-solid fa-circle-check flex-shrink-0 mt-0.5"></i>
+          <span id="authSuccessMsg" class="leading-relaxed">Success</span>
+        </div>
+
+        <!-- EMAIL VERIFICATION PENDING PANEL -->
+        <div id="authVerifyPendingBox" class="hidden space-y-3 text-center py-1">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto text-base">
+            <i class="fa-solid fa-envelope-circle-check"></i>
+          </div>
+          <div class="space-y-1">
+            <h2 class="text-sm font-bold text-white">Verify your Gmail</h2>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              We sent a confirmation link to <span id="pendingVerifyEmailText" class="text-indigo-300 font-semibold break-all"></span>.
+            </p>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              Click the link in your inbox—you’ll be signed in automatically once confirmed.
+            </p>
+          </div>
+          <div class="pt-2 space-y-2">
+            <button type="button" id="resendVerificationBtn" onclick="handleResendVerification()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs transition border border-slate-700/80">
+              Resend Verification Email
+            </button>
+            <button type="button" onclick="resetVerificationStateToSignIn()" class="w-full py-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium transition">
+              Back to Sign In
+            </button>
+          </div>
+        </div>
+
+        <!-- SIGN IN / SIGN UP FORM -->
+        <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+          <div id="nameFieldGroup" class="hidden">
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Username</label>
+            <input type="text" id="authName" autocomplete="username" class="w-full bg-slate-900/90 text-white border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" placeholder="Choose a username">
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Gmail Address</label>
+            <input type="email" id="authEmail" autocomplete="email" required class="w-full bg-slate-900/90 text-white border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" placeholder="you@gmail.com">
+          </div>
+
+          <div id="passwordFieldGroup">
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Password</label>
+            <input type="password" id="authPassword" autocomplete="current-password" minlength="6" required class="w-full bg-slate-900/90 text-white border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500" placeholder="••••••••">
+          </div>
+
+          <button type="submit" id="authSubmitBtn" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold rounded-xl text-xs transition shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2">
+            <i id="authSubmitSpinner" class="hidden fa-solid fa-circle-notch fa-spin text-xs"></i>
+            <span id="authSubmitBtnText">Sign In</span>
+          </button>
+        </form>
+
+        <div id="authFooterToggleBox" class="mt-4 pt-3 border-t border-slate-800/80 text-center">
+          <button type="button" id="authToggleFooterBtn" onclick="toggleAuthMode()" class="text-xs text-slate-400 hover:text-indigo-400 transition">
+            Don't have an account? <span class="text-indigo-400 font-semibold underline underline-offset-2">Sign Up</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp" class="hidden h-full w-full overflow-hidden flex flex-col md:flex-row bg-[#0b0d14] text-slate-100">
+
+    <!-- DESKTOP SIDEBAR -->
+    <aside class="hidden md:flex w-64 glass-panel border-r border-slate-800/80 flex-col flex-shrink-0 z-20">
+      <div class="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 overflow-hidden min-w-0">
+          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
+            <span id="userAvatar">U</span>
+          </div>
+          <div class="overflow-hidden min-w-0">
+            <p id="userNameDisplay" class="text-xs font-semibold truncate text-white">User</p>
+            <p id="userEmail" class="text-[10px] text-slate-400 truncate">user@gmail.com</p>
+          </div>
+        </div>
+
+        <button onclick="openSignOutModal()" title="Sign Out" class="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800/60 transition">
+          <i class="fa-solid fa-right-from-bracket text-xs"></i>
+        </button>
+      </div>
+
+      <div class="p-2 space-y-1 border-b border-slate-800/80">
+        <button onclick="switchMainView('home')" id="menuBtn-home" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition bg-indigo-600/15 text-indigo-400">
+          <span class="flex items-center gap-2.5">
+            <i class="fa-solid fa-calendar-days text-xs"></i>
+            <span>Home</span>
+          </span>
+          <span id="badge-tests" class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800">0</span>
+        </button>
+
+        <button onclick="switchMainView('lessons')" id="menuBtn-lessons" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition text-slate-400 hover:text-white hover:bg-slate-800/40">
+          <span class="flex items-center gap-2.5">
+            <i class="fa-solid fa-book text-xs"></i>
+            <span>Lessons</span>
+          </span>
+          <span id="badge-all" class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800">0</span>
+        </button>
+
+        <button onclick="switchMainView('classroom')" id="menuBtn-classroom" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition text-slate-400 hover:text-white hover:bg-slate-800/40">
+          <span class="flex items-center gap-2.5">
+            <i class="fa-solid fa-chalkboard-user text-xs"></i>
+            <span>My Classroom</span>
+          </span>
+        </button>
+      </div>
+
+      <div id="lessonsSidebarSection" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="flex-1 overflow-y-auto custom-scrollbar px-2 py-3 space-y-1">
+          <div class="flex items-center justify-between px-2 py-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+            <span>Private Subjects</span>
+            <button type="button" onclick="openAddSubjectModal()" class="text-indigo-400 hover:underline font-semibold">+ Add</button>
+          </div>
+          <div id="subjectsList" class="space-y-0.5"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden relative">
+      <header class="px-3.5 sm:px-6 py-2.5 sm:py-3 pt-safe border-b border-slate-800/80 flex items-center justify-between gap-2 glass-panel z-10 flex-shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <h2 id="currentSubjectTitle" class="text-sm sm:text-base font-bold truncate text-white">Home</h2>
+          <span id="currentSubjectSubtitle" class="hidden sm:inline text-xs text-slate-400 truncate">• Overview &amp; Tests</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <button id="headerPrimaryBtn" onclick="openAddTestModal()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+            <i class="fa-solid fa-plus text-[10px]"></i>
+            <span id="headerPrimaryBtnText">New Test</span>
+          </button>
+          <button onclick="openSignOutModal()" title="Sign Out" class="md:hidden w-8 h-8 rounded-full bg-slate-800/80 text-slate-300 hover:text-rose-400 flex items-center justify-center transition">
+            <i class="fa-solid fa-right-from-bracket text-xs"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- HOME VIEW -->
+      <div id="calendarContainer" class="flex-1 min-h-0 overflow-hidden p-2.5 sm:p-5 flex flex-col max-w-6xl mx-auto w-full gap-2.5 sm:gap-3">
+        <div class="glass-panel border border-slate-800/80 rounded-2xl px-3 py-2 sm:p-4 flex-shrink-0">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-list-check text-indigo-400"></i>
+              Upcoming Tests
+            </h3>
+          </div>
+          <div id="upcomingTestsSummary" class="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-0.5"></div>
+        </div>
+
+        <div class="flex-1 min-h-0 glass-panel border border-slate-800/80 rounded-2xl p-2.5 sm:p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-2 flex-shrink-0">
+            <h3 id="calendarMonthLabel" class="text-sm sm:text-base font-bold text-white">December 2026</h3>
+            <div class="flex items-center gap-1">
+              <button onclick="changeCalendarMonth(-1)" class="w-8 h-8 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg hover:bg-slate-800 text-xs flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
+              <button onclick="goToCurrentMonth()" class="px-2.5 py-1 rounded-lg hover:bg-slate-800 text-xs font-medium text-slate-300">Today</button>
+              <button onclick="changeCalendarMonth(1)" class="w-8 h-8 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg hover:bg-slate-800 text-xs flex items-center justify-center"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-slate-400 uppercase mb-1 flex-shrink-0">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+
+          <div id="calendarGrid" class="grid grid-cols-7 auto-rows-fr gap-1 flex-1 min-h-0 overflow-hidden"></div>
+        </div>
+      </div>
+
+      <!-- LESSONS VIEW -->
+      <div id="lessonsContainer" class="hidden flex-1 min-h-0 overflow-hidden flex flex-col p-2.5 sm:p-5">
+        <div id="mobileLessonsSubjectBar" class="md:hidden mb-2.5 flex items-center gap-2 overflow-x-auto custom-scrollbar pb-1 flex-shrink-0">
+          <button onclick="openAddSubjectModal()" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-semibold flex-shrink-0">+ Subject</button>
+          <div id="mobileSubjectsPills" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <div id="lessonsListInner" class="max-w-3xl mx-auto w-full flex-1 overflow-y-auto custom-scrollbar space-y-2.5 sm:space-y-3 pr-0.5"></div>
+      </div>
+
+      <!-- CLASSROOM VIEW -->
+      <div id="classroomContainer" class="hidden flex-1 min-h-0 overflow-hidden flex flex-col p-2.5 sm:p-5 max-w-4xl mx-auto w-full">
+
+        <!-- CLASSROOM MENU HUB -->
+        <div id="classroomMenuHub" class="overflow-y-auto custom-scrollbar glass-panel border border-slate-800/80 rounded-2xl p-3.5 sm:p-6 space-y-3.5 sm:space-y-5">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-chalkboard-user text-indigo-400"></i>
+              Classroom Hub
+            </h3>
+            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Choose a classroom or join/create a new one</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <button onclick="openJoinClassroomModal()" class="p-3 sm:p-4 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-indigo-500/50 text-left transition flex flex-col items-start gap-2">
+              <div class="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
+                <i class="fa-solid fa-key"></i>
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-white">Join Classroom</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Enter an invite code</p>
+              </div>
+            </button>
+
+            <button onclick="openCreateClassroomModal()" class="p-3 sm:p-4 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-emerald-500/50 text-left transition flex flex-col items-start gap-2">
+              <div class="w-8 h-8 rounded-xl bg-emerald-600/20 text-emerald-400 flex items-center justify-center text-xs sm:text-sm flex-shrink-0">
+                <i class="fa-solid fa-plus"></i>
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-white">Create Classroom</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Start a shared class</p>
+              </div>
+            </button>
+          </div>
+
+          <div class="space-y-2 pt-3 border-t border-slate-800/80">
+            <div class="flex items-center justify-between">
+              <h4 class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-400">Your Classrooms</h4>
+              <span id="hubClassroomCountBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+            </div>
+
+            <div id="hubClassroomsList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- ACTIVE CLASSROOM CARD -->
+        <div id="activeClassroomCard" class="hidden flex-1 min-h-0 glass-panel border border-slate-800/80 rounded-2xl flex flex-col overflow-hidden">
+
+          <!-- TOP GROUP BAR -->
+          <div class="px-3 sm:px-5 py-2.5 sm:py-3 border-b border-slate-800/80 bg-slate-900/60 flex items-center justify-between gap-2 flex-shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <button onclick="openClassroomMenuHub()" title="Switch Classroom" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition flex-shrink-0">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+              </button>
+
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
+                <span id="classroomAvatarLetter">C</span>
+              </div>
+
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h3 id="classroomNameTitle" class="text-xs sm:text-sm font-bold text-white truncate">Classroom Name</h3>
+                  <span id="classroomRoleBadge" class="px-1.5 py-0.5 text-[9px] font-semibold uppercase rounded-full bg-indigo-500/20 text-indigo-300 flex-shrink-0">Member</span>
+                </div>
+                <p id="classroomMetaLine" class="text-[10px] sm:text-[11px] text-slate-400 truncate">0 members • Tap info for settings</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+              <button onclick="copyClassroomCode()" title="Copy Invite Code" class="h-8 px-2 sm:px-2.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-indigo-300 text-[10px] sm:text-[11px] font-mono font-semibold flex items-center gap-1 transition">
+                <span id="classroomCodeDisplay">KEY123</span>
+                <i class="fa-regular fa-copy text-[10px]"></i>
+              </button>
+
+              <button onclick="openClassroomInfoModal()" title="Class Info &amp; Permissions" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">
+                <i class="fa-solid fa-circle-info text-xs"></i>
+              </button>
+
+              <button id="headerAddClassLessonBtn" onclick="openAddClassroomLessonModal()" class="hidden h-8 px-2.5 sm:px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition flex items-center gap-1 whitespace-nowrap">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span>Lesson</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- SUBJECTS + CHAT SEGMENTED BAR -->
+          <div class="px-3 sm:px-5 py-2 border-b border-slate-800/80 bg-slate-950/40 flex items-center justify-between gap-2 flex-shrink-0">
+            <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar flex-1 py-0.5">
+              <button onclick="switchClassroomTab('chat')" id="classroomTab-chat" class="px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition flex-shrink-0 bg-slate-800 text-slate-300 hover:bg-slate-700">
+                <i class="fa-regular fa-comment-dots text-[11px]"></i>
+                <span>Chat</span>
+              </button>
+
+              <span class="h-4 w-px bg-slate-800 mx-0.5 flex-shrink-0"></span>
+
+              <div id="classroomSubjectsPills" class="flex items-center gap-1.5"></div>
+            </div>
+
+            <button id="ownerAddClassSubjectBtn" onclick="openAddClassroomSubjectModal()" class="hidden px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-indigo-300 text-[11px] font-semibold transition whitespace-nowrap flex-shrink-0">
+              + Subject
+            </button>
+          </div>
+
+          <!-- SUBJECT LESSONS TAB PANEL -->
+          <div id="classroomLessonsPanel" class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-5 space-y-2.5 sm:space-y-3">
+            <div id="classroomPermissionBanner" class="hidden px-3.5 py-2.5 rounded-xl bg-amber-950/50 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2">
+                <i class="fa-solid fa-lock text-[11px]"></i>
+                <span>Only admins or permitted members can post lessons in this classroom.</span>
+              </span>
+            </div>
+            <div id="classroomLessonsList" class="space-y-2.5 sm:space-y-3"></div>
+          </div>
+
+          <!-- CHAT TAB PANEL -->
+          <div id="classroomChatPanel" class="hidden flex-1 min-h-0 flex flex-col bg-slate-950/30">
+            <div id="classroomChatMessages" class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-5 space-y-2.5"></div>
+
+            <div id="chatErrorBanner" class="hidden px-3.5 py-2 bg-rose-950/70 border-t border-rose-500/30 text-rose-200 text-[11px] flex items-center justify-between gap-2">
+              <span id="chatErrorBannerText" class="truncate"></span>
+              <button type="button" onclick="copyFirestoreRulesSnippet()" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 font-semibold flex-shrink-0">Copy Rules</button>
+            </div>
+
+            <div id="chatDisabledNotice" class="hidden px-4 py-2.5 bg-amber-950/50 border-t border-amber-500/30 text-amber-300 text-xs text-center">
+              Sending messages is currently disabled for your account.
+            </div>
+
+            <form id="classroomChatForm" onsubmit="handleSendClassroomMessage(event)" class="p-2.5 sm:p-3 border-t border-slate-800/80 glass-panel flex items-center gap-2 flex-shrink-0">
+              <input type="text" id="classroomChatInput" required placeholder="Message classroom..." class="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-full px-4 py-2 focus:outline-none focus:border-indigo-500 transition">
+              <button type="submit" id="sendChatBtn" title="Send" class="w-9 h-9 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition flex-shrink-0">
+                <i class="fa-solid fa-paper-plane text-xs"></i>
+              </button>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- MOBILE NAVIGATION -->
+    <nav class="md:hidden glass-panel border-t border-slate-800/80 px-3 py-1.5 pb-safe flex items-center justify-around z-30 flex-shrink-0">
+      <button onclick="switchMainView('home')" id="mobileNav-home" class="flex flex-col items-center justify-center gap-0.5 py-1 px-4 rounded-xl text-indigo-400">
+        <i class="fa-solid fa-calendar-days text-sm"></i>
+        <span class="text-[10px] font-medium">Home</span>
+      </button>
+
+      <button onclick="switchMainView('lessons')" id="mobileNav-lessons" class="flex flex-col items-center justify-center gap-0.5 py-1 px-4 rounded-xl text-slate-400">
+        <i class="fa-solid fa-book text-sm"></i>
+        <span class="text-[10px] font-medium">Lessons</span>
+      </button>
+
+      <button onclick="switchMainView('classroom')" id="mobileNav-classroom" class="flex flex-col items-center justify-center gap-0.5 py-1 px-4 rounded-xl text-slate-400">
+        <i class="fa-solid fa-chalkboard-user text-sm"></i>
+        <span class="text-[10px] font-medium">Classroom</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- CUSTOM DELETE / ACTION CONFIRMATION MODAL -->
+  <div id="appleConfirmModal" class="hidden fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/90 border-l-4 border-l-rose-500 w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start gap-3.5">
+        <div class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <i id="appleConfirmIcon" class="fa-solid fa-trash text-xs"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="appleConfirmTitle" class="font-bold text-sm text-white">Delete Item?</h3>
+          <p id="appleConfirmMessage" class="text-xs text-slate-400 mt-1 leading-relaxed">This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800/80 text-xs font-semibold">
+        <button type="button" onclick="cancelAppleConfirm()" class="px-3.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white transition">
+          Cancel
+        </button>
+        <button type="button" id="appleConfirmActionBtn" onclick="executeAppleConfirm()" class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-sm shadow-rose-600/25 transition">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLASSROOM INFO & PERMISSIONS MODAL -->
+  <div id="classroomInfoModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/80 w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="infoModalClassName" class="font-bold text-base text-white">Classroom Info</h3>
+          <p id="infoModalClassCode" class="text-xs text-slate-400 font-mono">Invite Code: CLASS-XXXX</p>
+        </div>
+        <button onclick="closeModal('classroomInfoModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div id="adminGlobalPolicyBox" class="hidden p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-3">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Default Member Access</p>
+
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold text-white">Allow All to Send Messages</p>
+            <p class="text-[10px] text-slate-400">Restricts chat to admins &amp; permitted members when off</p>
+          </div>
+          <button type="button" id="toggleAllChatBtn" onclick="toggleAllowAllSendChat()" class="w-11 h-6 rounded-full transition flex items-center px-0.5 flex-shrink-0 bg-emerald-600 justify-end">
+            <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800/70">
+          <div>
+            <p class="text-xs font-semibold text-white">Allow All to Post Lessons</p>
+            <p class="text-[10px] text-slate-400">Restricts lesson creation to admins &amp; permitted members when off</p>
+          </div>
+          <button type="button" id="toggleAllPostBtn" onclick="toggleAllowAllPostLessons()" class="w-11 h-6 rounded-full transition flex items-center px-0.5 flex-shrink-0 bg-slate-700 justify-start">
+            <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h4 class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Members &amp; Permissions</h4>
+          <span id="infoModalMemberCount" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+        </div>
+        <div id="classroomMembersList" class="space-y-2"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-800/80">
+        <button type="button" onclick="handleLeaveClassroom()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          Leave Classroom
+        </button>
+        <button type="button" id="infoModalDeleteClassBtn" onclick="handleDeleteClassroom()" class="hidden px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 border border-rose-500/30 transition">
+          Delete Classroom
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX MODAL WITH ZOOM & ARROW NAVIGATION -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between p-3 sm:p-6 pt-safe pb-safe select-none">
+    <div class="flex items-center justify-between text-white z-10 flex-shrink-0">
+      <span id="lightboxCounter" class="text-xs font-mono text-slate-300 bg-slate-900/90 px-3 py-1 rounded-full border border-slate-800">1 / 1</span>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="zoomLightbox(0.25)" title="Zoom In" class="w-8 h-8 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-xs border border-slate-800"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+        <button onclick="zoomLightbox(-0.25)" title="Zoom Out" class="w-8 h-8 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-xs border border-slate-800"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+        <button onclick="resetLightboxZoom()" title="Reset Zoom" class="w-8 h-8 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-xs border border-slate-800"><i class="fa-solid fa-rotate-right"></i></button>
+        <button onclick="closeLightbox()" title="Close Viewer" class="w-8 h-8 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center text-xs ml-1 sm:ml-2"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+
+    <div class="flex-1 relative flex items-center justify-center overflow-hidden my-2">
+      <button onclick="navigateLightbox(-1)" id="lightboxPrevBtn" title="Previous Image" class="absolute left-1 sm:left-2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-white flex items-center justify-center transition">
+        <i class="fa-solid fa-chevron-left text-xs sm:text-sm"></i>
+      </button>
+
+      <div class="w-full h-full flex items-center justify-center overflow-hidden">
+        <img id="lightboxImage" src="" alt="Enlarged lesson preview" class="max-h-full max-w-full object-contain transition-transform duration-150 ease-out rounded-xl">
+      </div>
+
+      <button onclick="navigateLightbox(1)" id="lightboxNextBtn" title="Next Image" class="absolute right-1 sm:right-2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-white flex items-center justify-center transition">
+        <i class="fa-solid fa-chevron-right text-xs sm:text-sm"></i>
+      </button>
+    </div>
+
+    <div class="text-center text-xs text-slate-400 z-10 flex-shrink-0">
+      <span class="hidden sm:inline">Use zoom buttons to scale • Arrow keys or buttons to step through images</span>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="createClassroomModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/80 w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-white">Create Classroom</h3>
+        <button onclick="closeModal('createClassroomModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="handleCreateClassroom(event)" class="space-y-3">
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Classroom Name</label>
+          <input type="text" id="newClassroomName" required placeholder="Math 11th Grade" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('createClassroomModal')" class="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="classroomSubjectModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/80 w-full max-w-xs rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-white">Add Classroom Subject</h3>
+        <button onclick="closeModal('classroomSubjectModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleCreateClassroomSubject(event)" class="space-y-3">
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Subject Name</label>
+          <input type="text" id="newClassSubjectTitle" required placeholder="Physics, History..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div class="flex items-center gap-2.5">
+          <input type="color" id="newClassSubjectColor" value="#6366f1" class="w-7 h-7 rounded bg-transparent cursor-pointer border-0">
+          <span class="text-xs font-medium text-slate-300">Color Tag</span>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('classroomSubjectModal')" class="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold">Add Subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CLASSROOM LESSON MODAL -->
+  <div id="classroomLessonModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/80 w-full max-w-md rounded-3xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-white">Add Classroom Lesson</h3>
+        <button onclick="closeModal('classroomLessonModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleSaveClassroomLesson(event)" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Subject</label>
+            <select id="classLessonSubjectSelect" required class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Date</label>
+            <input type="date" id="classLessonDate" required class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Topic</label>
+          <input type="text" id="classLessonTitle" required placeholder="Lesson topic" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Notes</label>
+          <textarea id="classLessonContent" rows="4" required placeholder="Shared class notes..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500 custom-scrollbar"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Homework</label>
+          <input type="text" id="classLessonHomework" placeholder="Optional homework..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <i class="fa-regular fa-image text-indigo-400"></i> Images
+            </label>
+            <button type="button" onclick="clearClassroomLessonImages()" class="text-[10px] font-semibold text-rose-400 hover:text-rose-300">Clear</button>
+          </div>
+          <input type="file" id="classLessonImageFiles" accept="image/*" multiple onchange="handleMultipleImageFilesChange(event, 'classroom')" class="w-full bg-slate-950/70 text-slate-300 border border-slate-800 rounded-xl px-2.5 py-1.5 text-[11px] file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500">
+          <input type="text" id="classLessonImageUrl" oninput="syncClassroomImageUrlsFromInput()" placeholder="Or paste image URLs separated by commas" class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+          <div id="classLessonImagePreviewBox" class="hidden pt-1">
+            <div id="classLessonImagePreviewGrid" class="grid grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <i class="fa-regular fa-file-pdf text-rose-400"></i> PDFs <span class="text-[10px] font-normal text-slate-400 normal-case">• max ~4.5 MB / ~8 MB total</span>
+            </label>
+            <button type="button" onclick="clearClassroomLessonPdfs()" class="text-[10px] font-semibold text-rose-400 hover:text-rose-300">Clear</button>
+          </div>
+          <input type="file" id="classLessonPdfFiles" accept="application/pdf,.pdf" multiple onchange="handlePdfFilesChange(event, 'classroom')" class="w-full bg-slate-950/70 text-slate-300 border border-slate-800 rounded-xl px-2.5 py-1.5 text-[11px] file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500">
+          <input type="text" id="classLessonPdfUrl" onchange="syncPdfUrlsFromInput('classroom')" placeholder="Or paste PDF link(s) separated by commas" class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+          <div id="classLessonPdfPreviewList" class="hidden space-y-1.5 pt-1"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('classroomLessonModal')" class="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:bg-slate-800">Cancel</button>
+          <button type="submit" id="saveClassroomLessonBtn" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold">Save Lesson</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="joinClassroomModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/80 w-full max-w-xs rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-white">Join Classroom</h3>
+        <button onclick="closeModal('joinClassroomModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="handleJoinClassroom(event)" class="space-y-3">
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Classroom Code</label>
+          <input type="text" id="joinClassroomCodeInput" maxlength="12" required placeholder="e.g. CLASS-A1B2" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 font-mono uppercase focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('joinClassroomModal')" class="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold">Join</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="signOutModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/80 w-full max-w-xs rounded-3xl p-5 space-y-3">
+      <h3 class="font-bold text-sm text-white">Sign out?</h3>
+      <p class="text-xs text-slate-400">Are you sure you want to sign out of your account?</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('signOutModal')" class="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:bg-slate-800">Cancel</button>
+        <button onclick="confirmSignOut()" class="px-4 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-semibold">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="subjectModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/80 w-full max-w-xs rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-white">New Private Subject</h3>
+        <button onclick="closeModal('subjectModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleCreateSubject(event)" class="space-y-3">
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Name</label>
+          <input type="text" id="newSubjectTitle" required placeholder="Math, Physics..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div class="flex items-center gap-2.5">
+          <input type="color" id="newSubjectColor" value="#6366f1" class="w-7 h-7 rounded bg-transparent cursor-pointer border-0">
+          <span class="text-xs font-medium text-slate-300">Color Tag</span>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('subjectModal')" class="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PRIVATE LESSON MODAL -->
+  <div id="lessonModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/80 w-full max-w-md rounded-3xl p-5 space-y-3.5 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between">
+        <h3 id="lessonModalTitle" class="font-bold text-sm text-white">New Lesson</h3>
+        <button onclick="closeModal('lessonModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleSaveLesson(event)" class="space-y-3.5">
+        <input type="hidden" id="editingLessonId" value="">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Subject</label>
+            <select id="lessonSubjectSelect" required class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Date</label>
+            <input type="date" id="lessonDate" required class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Topic</label>
+          <input type="text" id="lessonTitle" required placeholder="Lesson topic" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Notes</label>
+          <textarea id="lessonContent" rows="4" required placeholder="Class notes..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500 custom-scrollbar"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Homework</label>
+          <input type="text" id="lessonHomework" placeholder="Optional homework..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <i class="fa-regular fa-image text-indigo-400"></i> Images
+            </label>
+            <button type="button" onclick="clearPrivateLessonImages()" class="text-[10px] font-semibold text-rose-400 hover:text-rose-300">Clear</button>
+          </div>
+          <input type="file" id="lessonImageFiles" accept="image/*" multiple onchange="handleMultipleImageFilesChange(event, 'private')" class="w-full bg-slate-950/70 text-slate-300 border border-slate-800 rounded-xl px-2.5 py-1.5 text-[11px] file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500">
+          <input type="text" id="lessonImageUrl" oninput="syncPrivateImageUrlsFromInput()" placeholder="Or paste image URLs separated by commas" class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+          <div id="lessonImagePreviewBox" class="hidden pt-1">
+            <div id="lessonImagePreviewGrid" class="grid grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <i class="fa-regular fa-file-pdf text-rose-400"></i> PDFs <span class="text-[10px] font-normal text-slate-400 normal-case">• max ~4.5 MB / ~8 MB total</span>
+            </label>
+            <button type="button" onclick="clearPrivateLessonPdfs()" class="text-[10px] font-semibold text-rose-400 hover:text-rose-300">Clear</button>
+          </div>
+          <input type="file" id="lessonPdfFiles" accept="application/pdf,.pdf" multiple onchange="handlePdfFilesChange(event, 'private')" class="w-full bg-slate-950/70 text-slate-300 border border-slate-800 rounded-xl px-2.5 py-1.5 text-[11px] file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500">
+          <input type="text" id="lessonPdfUrl" onchange="syncPdfUrlsFromInput('private')" placeholder="Or paste PDF link(s) separated by commas" class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+          <div id="lessonPdfPreviewList" class="hidden space-y-1.5 pt-1"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('lessonModal')" class="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:bg-slate-800">Cancel</button>
+          <button type="submit" id="saveLessonBtn" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TEST MODAL -->
+  <div id="testModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-800/80 w-full max-w-sm rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="testModalTitle" class="font-bold text-sm text-white">New Test or Quiz</h3>
+        <button onclick="closeModal('testModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleSaveTest(event)" class="space-y-3">
+        <input type="hidden" id="editingTestId" value="">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Subject</label>
+            <select id="testSubjectSelect" required class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Date</label>
+            <input type="date" id="testDate" required class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Test Name</label>
+          <input type="text" id="testTitle" required placeholder="Quiz or exam name" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="deleteTestBtn" onclick="handleDeleteTest()" class="hidden px-3 py-1.5 bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 rounded-xl text-xs font-semibold border border-rose-500/30 transition">
+            Delete
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('testModal')" class="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:bg-slate-800">Cancel</button>
+            <button type="submit" id="saveTestBtn" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+    import {
+      getFirestore,
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      collection,
+      addDoc,
+      setDoc,
+      getDoc,
+      getDocs,
+      onSnapshot,
+      doc,
+      updateDoc,
+      deleteDoc,
+      arrayUnion,
+      arrayRemove,
+      serverTimestamp,
+      query,
+      orderBy,
+      limit
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+
+    // =========================================================================
+    // SUPABASE AUTH CONFIGURATION
+    // =========================================================================
+    const SUPABASE_URL = 'https://hifyiobwnewnhygsqnou.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_g8olLnsKVroZdlEoiGkf5A_9eRP8N7K';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAbfv5koIF7AFUhdgP2QzKhWNQCvv02MHE",
+      authDomain: "claog-a1c66.firebaseapp.com",
+      projectId: "claog-a1c66",
+      storageBucket: "claog-a1c66.firebasestorage.app",
+      messagingSenderId: "185209174378",
+      appId: "1:185209174378:web:40ed74ae1f3bdf25840d13"
+    };
+
+    const APP_ID = 'classlog-v1';
+    const SESSION_KEY = 'classlog_session_user';
+    const CLASSROOM_CACHE_PREFIX = 'classlog_classroom_cache_v1_';
+    const CALENDAR_CACHE_PREFIX = 'classlog_calendar_cache_v1_';
+    const MAX_SINGLE_PDF_BYTES = Math.floor(4.5 * 1024 * 1024);
+    const MAX_TOTAL_LESSON_PDF_BYTES = Math.floor(8 * 1024 * 1024);
+    const MAX_FIRESTORE_DOC_BYTES = 950000;
+
+    const app = initializeApp(firebaseConfig);
+    let db;
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      });
+    } catch (_) {
+      db = getFirestore(app);
+    }
+
+    let currentUser = null;
+    let activeUserUid = null;
+    let authMode = 'signin';
+    let pendingVerificationEmail = '';
+    let activeMainView = 'home';
+    let activeSubjectId = null;
+    window.activeClassroomSubjectId = null;
+    window.activeClassroomSection = 'lessons';
+
+    let userJoinedClassrooms = [];
+    let classroomData = null;
+    let classroomLessonsData = [];
+    let classroomChatMessages = [];
+    let userJoinedClassroomId = null;
+    let unsubUserDoc = null;
+    let unsubClassroom = null;
+    let unsubClassroomLessons = null;
+    let unsubClassroomChat = null;
+    let allClassroomDetailsMap = {};
+    const leavingClassroomIds = new Set();
+
+    const now = new Date();
+    window.calendarYear = now.getFullYear();
+    window.calendarMonth = now.getMonth();
+
+    let subjectsData = [];
+    let lessonsData = [];
+    let testsData = [];
+
+    let unsubSubjects = null;
+    let unsubLessons = null;
+    let unsubTests = null;
+
+    window.privateFormImages = [];
+    window.classroomFormImages = [];
+    window.privateFormPdfs = [];
+    window.classroomFormPdfs = [];
+
+    window.currentLightboxImages = [];
+    window.currentLightboxIndex = 0;
+    window.currentLightboxZoom = 1;
+
+    document.addEventListener('gesturestart', (e) => {
+      e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('gesturechange', (e) => {
+      e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('gestureend', (e) => {
+      e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchmove', function (event) {
+      if (event.touches.length > 1) {
+        const lb = document.getElementById('lightboxModal');
+        const onLightboxImage = event.target && event.target.id === 'lightboxImage';
+        if (!lb || lb.classList.contains('hidden') || !onLightboxImage) {
+          event.preventDefault();
+        }
+      }
+    }, { passive: false });
+
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', function (event) {
+      const t = Date.now();
+      if (t - lastTouchEnd <= 300) {
+        event.preventDefault();
+      }
+      lastTouchEnd = t;
+    }, { passive: false });
+
+    let pendingConfirmCallback = null;
+
+    window.requestAppleConfirm = function({
+      title = 'Delete Item?',
+      message = 'This action cannot be undone.',
+      confirmText = 'Delete',
+      icon = 'fa-trash',
+      onConfirm
+    }) {
+      pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+      document.getElementById('appleConfirmTitle').innerText = title;
+      document.getElementById('appleConfirmMessage').innerText = message;
+      document.getElementById('appleConfirmActionBtn').innerText = confirmText;
+      document.getElementById('appleConfirmIcon').className = `fa-solid ${icon} text-xs`;
+      document.getElementById('appleConfirmModal').classList.remove('hidden');
+    };
+
+    window.cancelAppleConfirm = function() {
+      pendingConfirmCallback = null;
+      document.getElementById('appleConfirmModal').classList.add('hidden');
+    };
+
+    window.executeAppleConfirm = async function() {
+      const cb = pendingConfirmCallback;
+      pendingConfirmCallback = null;
+      document.getElementById('appleConfirmModal').classList.add('hidden');
+      if (cb) await cb();
+    };
+
+    function getCurrentUserDisplayName() {
+      if (!currentUser) return 'Member';
+      return currentUser.displayName || currentUser.name || (currentUser.email ? currentUser.email.split('@')[0] : 'Member');
+    }
+
+    async function postClassroomSystemNotice(classroomId, text, icon = 'fa-circle-info') {
+      if (!currentUser || !classroomId || !text) return;
+      try {
+        await addDoc(collection(db, 'artifacts', APP_ID, 'classrooms', classroomId, 'messages'), {
+          type: 'system',
+          icon,
+          text,
+          actorUid: currentUser.uid,
+          senderUid: currentUser.uid,
+          senderName: getCurrentUserDisplayName(),
+          createdAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.warn('Could not post classroom notice:', err.message);
+      }
+    }
+
+    function getCalendarCacheKey(uid) {
+      return `${CALENDAR_CACHE_PREFIX}${uid}`;
+    }
+
+    function writeCalendarCache(uid) {
+      if (!uid) return;
+      try {
+        const cleanSubjects = subjectsData.map(({ createdAt, ...rest }) => rest);
+        const cleanTests = testsData.map(({ createdAt, ...rest }) => rest);
+        localStorage.setItem(getCalendarCacheKey(uid), JSON.stringify({
+          subjects: cleanSubjects,
+          tests: cleanTests
+        }));
+      } catch (_) {}
+    }
+
+    function hydrateCalendarFromCache(uid) {
+      if (!uid) return false;
+      try {
+        const raw = localStorage.getItem(getCalendarCacheKey(uid));
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.subjects)) {
+          subjectsData = parsed.subjects;
+          ensureActiveSubject();
+        }
+        if (Array.isArray(parsed.tests)) {
+          testsData = parsed.tests;
+          document.getElementById('badge-tests').innerText = testsData.length;
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function getClassroomCacheKey(uid) {
+      return `${CLASSROOM_CACHE_PREFIX}${uid}`;
+    }
+
+    function readClassroomCache(uid) {
+      if (!uid) return null;
+      try {
+        const raw = localStorage.getItem(getClassroomCacheKey(uid));
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeClassroomCache(uid) {
+      if (!uid) return;
+      try {
+        const compactDetails = {};
+        for (const [cid, info] of Object.entries(allClassroomDetailsMap)) {
+          if (!leavingClassroomIds.has(cid) && info && typeof info === 'object') {
+            const { createdAt, ...rest } = info;
+            compactDetails[cid] = rest;
+          }
+        }
+        const compactActive = (classroomData && !leavingClassroomIds.has(userJoinedClassroomId))
+          ? (() => {
+              const { createdAt, ...rest } = classroomData;
+              return rest;
+            })()
+          : null;
+
+        localStorage.setItem(getClassroomCacheKey(uid), JSON.stringify({
+          userJoinedClassrooms: userJoinedClassrooms.filter(cid => !leavingClassroomIds.has(cid)),
+          userJoinedClassroomId: leavingClassroomIds.has(userJoinedClassroomId) ? null : userJoinedClassroomId,
+          classroomData: compactActive,
+          allClassroomDetailsMap: compactDetails,
+          lessonsByClassroom: (userJoinedClassroomId && !leavingClassroomIds.has(userJoinedClassroomId))
+            ? { [userJoinedClassroomId]: classroomLessonsData.slice(0, 30) }
+            : {}
+        }));
+      } catch (_) {}
+    }
+
+    function hydrateClassroomFromCache(uid) {
+      const cached = readClassroomCache(uid);
+      if (!cached) return false;
+
+      if (Array.isArray(cached.userJoinedClassrooms)) {
+        userJoinedClassrooms = cached.userJoinedClassrooms.filter(cid => !leavingClassroomIds.has(cid));
+      }
+      if (cached.allClassroomDetailsMap && typeof cached.allClassroomDetailsMap === 'object') {
+        const filteredCachedMap = {};
+        for (const [cid, info] of Object.entries(cached.allClassroomDetailsMap)) {
+          if (!leavingClassroomIds.has(cid)) filteredCachedMap[cid] = info;
+        }
+        allClassroomDetailsMap = { ...filteredCachedMap, ...allClassroomDetailsMap };
+      }
+      if (cached.userJoinedClassroomId && !leavingClassroomIds.has(cached.userJoinedClassroomId)) {
+        userJoinedClassroomId = cached.userJoinedClassroomId;
+        classroomData = cached.classroomData || allClassroomDetailsMap[userJoinedClassroomId] || null;
+        if (cached.lessonsByClassroom && Array.isArray(cached.lessonsByClassroom[userJoinedClassroomId])) {
+          classroomLessonsData = cached.lessonsByClassroom[userJoinedClassroomId];
+        }
+      }
+      return Boolean(userJoinedClassroomId || userJoinedClassrooms.length);
+    }
+
+    function applyZoomTransform() {
+      const img = document.getElementById('lightboxImage');
+      if (img) img.style.transform = `scale(${window.currentLightboxZoom})`;
+    }
+
+    window.openLightbox = function(imageUrlList, startIndex = 0) {
+      if (!imageUrlList || !imageUrlList.length) return;
+      window.currentLightboxImages = imageUrlList;
+      window.currentLightboxIndex = Math.max(0, Math.min(startIndex, imageUrlList.length - 1));
+      window.currentLightboxZoom = 1;
+      updateLightboxDisplay();
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    };
+
+    window.closeLightbox = function() {
+      document.getElementById('lightboxModal').classList.add('hidden');
+      window.currentLightboxZoom = 1;
+      applyZoomTransform();
+    };
+
+    window.zoomLightbox = function(delta) {
+      window.currentLightboxZoom = Math.max(0.75, Math.min(window.currentLightboxZoom + delta, 3.5));
+      applyZoomTransform();
+    };
+
+    window.resetLightboxZoom = function() {
+      window.currentLightboxZoom = 1;
+      applyZoomTransform();
+    };
+
+    window.navigateLightbox = function(direction) {
+      if (!window.currentLightboxImages.length) return;
+      window.currentLightboxIndex = (window.currentLightboxIndex + direction + window.currentLightboxImages.length) % window.currentLightboxImages.length;
+      window.currentLightboxZoom = 1;
+      updateLightboxDisplay();
+    };
+
+    function updateLightboxDisplay() {
+      const img = document.getElementById('lightboxImage');
+      const counter = document.getElementById('lightboxCounter');
+      const prevBtn = document.getElementById('lightboxPrevBtn');
+      const nextBtn = document.getElementById('lightboxNextBtn');
+      if (!img) return;
+      img.src = window.currentLightboxImages[window.currentLightboxIndex];
+      applyZoomTransform();
+      counter.innerText = `${window.currentLightboxIndex + 1} / ${window.currentLightboxImages.length}`;
+      const hideNav = window.currentLightboxImages.length <= 1;
+      prevBtn.classList.toggle('hidden', hideNav);
+      nextBtn.classList.toggle('hidden', hideNav);
+    }
+
+    const lbContainer = document.getElementById('lightboxModal');
+    if (lbContainer) lbContainer.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+
+    function isSafeImageUrl(val) {
+      if (!val || typeof val !== 'string') return false;
+      const trimmed = val.trim();
+      if (!trimmed) return false;
+      if (/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(trimmed)) return true;
+      try {
+        const u = new URL(trimmed);
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function isSafePdfUrl(val) {
+      if (!val || typeof val !== 'string') return false;
+      const trimmed = val.trim();
+      if (!trimmed) return false;
+      if (/^data:application\/pdf;base64,/i.test(trimmed)) return true;
+      try {
+        const u = new URL(trimmed);
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes || bytes <= 0) return '';
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function estimateUtf8Bytes(str) {
+      return new TextEncoder().encode(str || '').length;
+    }
+
+    function readPdfFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.onerror = () => reject(new Error('Failed to read PDF file.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.handlePdfFilesChange = async function(event, targetForm) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      const pdfFiles = files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+      if (!pdfFiles.length) {
+        alert('Please select valid PDF files.');
+        event.target.value = '';
+        return;
+      }
+      const targetArr = targetForm === 'private' ? window.privateFormPdfs : window.classroomFormPdfs;
+      let currentTotalBytes = targetArr.reduce((acc, item) => acc + (item.size || estimateUtf8Bytes(item.url)), 0);
+
+      for (const file of pdfFiles) {
+        if (file.size > MAX_SINGLE_PDF_BYTES) {
+          alert(`"${file.name}" (${formatFileSize(file.size)}) exceeds the ~4.5 MB per-PDF limit.`);
+          continue;
+        }
+        if (currentTotalBytes + file.size > MAX_TOTAL_LESSON_PDF_BYTES) {
+          alert(`Adding "${file.name}" would exceed the ~8 MB total PDF limit per lesson.`);
+          continue;
+        }
+        try {
+          const dataUrl = await readPdfFileAsDataUrl(file);
+          targetArr.push({ name: file.name, url: dataUrl, size: file.size });
+          currentTotalBytes += file.size;
+        } catch (err) {
+          console.error('PDF read error:', err);
+        }
+      }
+      event.target.value = '';
+      renderPdfPreviews(targetForm);
+    };
+
+    window.syncPdfUrlsFromInput = function(targetForm) {
+      const inputId = targetForm === 'private' ? 'lessonPdfUrl' : 'classLessonPdfUrl';
+      const targetArr = targetForm === 'private' ? window.privateFormPdfs : window.classroomFormPdfs;
+      const val = document.getElementById(inputId).value;
+      const urls = val.split(',').map(u => u.trim()).filter(u => isSafePdfUrl(u));
+      urls.forEach(u => {
+        if (!targetArr.some(p => p.url === u)) {
+          let label = 'Document.pdf';
+          try {
+            const pathname = new URL(u).pathname.split('/').pop();
+            if (pathname) label = decodeURIComponent(pathname);
+          } catch (_) {}
+          targetArr.push({ name: label, url: u, size: 0 });
+        }
+      });
+      renderPdfPreviews(targetForm);
+    };
+
+    function renderPdfPreviews(targetForm) {
+      const isPrivate = targetForm === 'private';
+      const listEl = document.getElementById(isPrivate ? 'lessonPdfPreviewList' : 'classLessonPdfPreviewList');
+      const arr = isPrivate ? window.privateFormPdfs : window.classroomFormPdfs;
+      listEl.innerHTML = '';
+      if (!arr.length) {
+        listEl.classList.add('hidden');
+        return;
+      }
+      listEl.classList.remove('hidden');
+      arr.forEach((pdf, idx) => {
+        const sizeLabel = pdf.size ? ` (${formatFileSize(pdf.size)})` : '';
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-xs';
+        row.innerHTML = `
+          <span class="flex items-center gap-2 text-slate-200 truncate">
+            <i class="fa-solid fa-file-pdf text-rose-400 flex-shrink-0"></i>
+            <span class="truncate">${pdf.name || 'PDF Document'}${sizeLabel}</span>
+          </span>
+          <button type="button" onclick="removeFormPdf('${targetForm}', ${idx})" class="text-slate-400 hover:text-rose-400 p-0.5 flex-shrink-0">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    window.removeFormPdf = function(targetForm, idx) {
+      const arr = targetForm === 'private' ? window.privateFormPdfs : window.classroomFormPdfs;
+      arr.splice(idx, 1);
+      renderPdfPreviews(targetForm);
+    };
+
+    window.clearPrivateLessonPdfs = function() {
+      window.privateFormPdfs = [];
+      document.getElementById('lessonPdfFiles').value = '';
+      document.getElementById('lessonPdfUrl').value = '';
+      renderPdfPreviews('private');
+    };
+
+    window.clearClassroomLessonPdfs = function() {
+      window.classroomFormPdfs = [];
+      document.getElementById('classLessonPdfFiles').value = '';
+      document.getElementById('classLessonPdfUrl').value = '';
+      renderPdfPreviews('classroom');
+    };
+
+    function compressImageFile(file, maxWidth = 1400, maxHeight = 1400, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth || height > maxHeight) {
+              if (width / height > maxWidth / maxHeight) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+              } else {
+                width = Math.round((width * maxHeight) / height);
+                height = maxHeight;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => reject(new Error('Failed to parse image.'));
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.handleMultipleImageFilesChange = async function(event, targetForm) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      const validFiles = files.filter(f => f.type.startsWith('image/'));
+      if (!validFiles.length) {
+        alert('Please select valid image files.');
+        event.target.value = '';
+        return;
+      }
+      for (const file of validFiles) {
+        try {
+          const compressed = await compressImageFile(file);
+          if (targetForm === 'private') window.privateFormImages.push(compressed);
+          else window.classroomFormImages.push(compressed);
+        } catch (err) {
+          console.error('Image compression error:', err);
+        }
+      }
+      event.target.value = '';
+      if (targetForm === 'private') renderPrivateImagePreviews();
+      else renderClassroomImagePreviews();
+    };
+
+    window.syncPrivateImageUrlsFromInput = function() {
+      const val = document.getElementById('lessonImageUrl').value;
+      const urls = val.split(',').map(u => u.trim()).filter(u => isSafeImageUrl(u));
+      urls.forEach(u => {
+        if (!window.privateFormImages.includes(u)) window.privateFormImages.push(u);
+      });
+      renderPrivateImagePreviews();
+    };
+
+    function renderPrivateImagePreviews() {
+      const grid = document.getElementById('lessonImagePreviewGrid');
+      const box = document.getElementById('lessonImagePreviewBox');
+      grid.innerHTML = '';
+      if (!window.privateFormImages.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      window.privateFormImages.forEach((imgSrc, idx) => {
+        const item = document.createElement('div');
+        item.className = 'relative group aspect-square rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950';
+        item.innerHTML = `
+          <img src="${imgSrc}" class="w-full h-full object-cover">
+          <button type="button" onclick="removePrivateFormImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center shadow">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        `;
+        grid.appendChild(item);
+      });
+    }
+
+    window.removePrivateFormImage = function(idx) {
+      window.privateFormImages.splice(idx, 1);
+      renderPrivateImagePreviews();
+    };
+
+    window.clearPrivateLessonImages = function() {
+      window.privateFormImages = [];
+      document.getElementById('lessonImageFiles').value = '';
+      document.getElementById('lessonImageUrl').value = '';
+      renderPrivateImagePreviews();
+    };
+
+    window.syncClassroomImageUrlsFromInput = function() {
+      const val = document.getElementById('classLessonImageUrl').value;
+      const urls = val.split(',').map(u => u.trim()).filter(u => isSafeImageUrl(u));
+      urls.forEach(u => {
+        if (!window.classroomFormImages.includes(u)) window.classroomFormImages.push(u);
+      });
+      renderClassroomImagePreviews();
+    };
+
+    function renderClassroomImagePreviews() {
+      const grid = document.getElementById('classLessonImagePreviewGrid');
+      const box = document.getElementById('classLessonImagePreviewBox');
+      grid.innerHTML = '';
+      if (!window.classroomFormImages.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      window.classroomFormImages.forEach((imgSrc, idx) => {
+        const item = document.createElement('div');
+        item.className = 'relative group aspect-square rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950';
+        item.innerHTML = `
+          <img src="${imgSrc}" class="w-full h-full object-cover">
+          <button type="button" onclick="removeClassroomFormImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center shadow">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        `;
+        grid.appendChild(item);
+      });
+    }
+
+    window.removeClassroomFormImage = function(idx) {
+      window.classroomFormImages.splice(idx, 1);
+      renderClassroomImagePreviews();
+    };
+
+    window.clearClassroomLessonImages = function() {
+      window.classroomFormImages = [];
+      document.getElementById('classLessonImageFiles').value = '';
+      document.getElementById('classLessonImageUrl').value = '';
+      renderClassroomImagePreviews();
+    };
+
+    function formatClearDate(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      if (isNaN(dt.getTime())) return dateStr;
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function formatMessageTime(ts) {
+      if (!ts) return '';
+      const dt = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+      if (isNaN(dt.getTime())) return '';
+      return dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function toIsoDate(year, month, day) {
+      return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function ensureActiveSubject() {
+      if (!subjectsData.length) {
+        activeSubjectId = null;
+        return;
+      }
+      if (!activeSubjectId || !subjectsData.some(s => s.id === activeSubjectId)) {
+        activeSubjectId = subjectsData[0].id;
+      }
+    }
+
+    function ensureActiveClassroomSubject() {
+      const classSubjects = (classroomData && Array.isArray(classroomData.subjects)) ? classroomData.subjects : [];
+      if (!classSubjects.length) {
+        window.activeClassroomSubjectId = null;
+        return;
+      }
+      if (!window.activeClassroomSubjectId || !classSubjects.some(s => s.id === window.activeClassroomSubjectId)) {
+        window.activeClassroomSubjectId = classSubjects[0].id;
+      }
+    }
+
+    function syncHeaderActionButton() {
+      const primaryBtn = document.getElementById('headerPrimaryBtn');
+      const primaryText = document.getElementById('headerPrimaryBtnText');
+      if (!primaryBtn) return;
+
+      if (activeMainView === 'home') {
+        primaryBtn.classList.remove('hidden');
+        primaryBtn.setAttribute('onclick', 'openAddTestModal()');
+        primaryText.innerText = 'New Test';
+      } else if (activeMainView === 'lessons') {
+        primaryBtn.classList.remove('hidden');
+        primaryBtn.setAttribute('onclick', 'openAddLessonModal()');
+        primaryText.innerText = 'New Lesson';
+      } else if (activeMainView === 'classroom') {
+        primaryBtn.classList.add('hidden');
+      }
+    }
+
+    window.renderCalendar = function() {
+      const grid = document.getElementById('calendarGrid');
+      const upcomingBox = document.getElementById('upcomingTestsSummary');
+      if (!grid || !upcomingBox) return;
+
+      document.getElementById('badge-tests').innerText = testsData.length;
+      grid.innerHTML = '';
+      upcomingBox.innerHTML = '';
+
+      document.getElementById('calendarMonthLabel').innerText = new Date(window.calendarYear, window.calendarMonth, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      const sortedTests = [...testsData].sort((a, b) => a.date.localeCompare(b.date));
+      if (!sortedTests.length) {
+        upcomingBox.innerHTML = '<span class="text-xs text-slate-400 italic">No upcoming tests</span>';
+      } else {
+        sortedTests.forEach(t => {
+          const sub = subjectsData.find(s => s.id === t.subjectId) || { color: '#6366f1', title: 'Subject' };
+          const chip = document.createElement('div');
+          chip.onclick = (e) => { e.stopPropagation(); window.openEditTestModal(t.id); };
+          chip.className = 'px-2.5 py-1 rounded-full border border-slate-800 bg-slate-900/70 hover:bg-slate-800/70 cursor-pointer flex items-center gap-1.5 flex-shrink-0 text-[11px] sm:text-xs transition';
+          chip.innerHTML = `
+            <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${sub.color}"></span>
+            <span class="font-medium text-slate-200 truncate max-w-[100px] sm:max-w-[120px]">${t.title}</span>
+            <span class="text-[10px] text-slate-400">${formatClearDate(t.date)}</span>
+          `;
+          upcomingBox.appendChild(chip);
+        });
+      }
+
+      const firstDay = new Date(window.calendarYear, window.calendarMonth, 1).getDay();
+      const totalDays = new Date(window.calendarYear, window.calendarMonth + 1, 0).getDate();
+      const todayIso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'rounded-lg bg-slate-900/20';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= totalDays; d++) {
+        const iso = toIsoDate(window.calendarYear, window.calendarMonth, d);
+        const dayTests = testsData.filter(t => t.date === iso);
+        const isToday = iso === todayIso;
+
+        const cell = document.createElement('div');
+        cell.onclick = () => window.openAddTestModal(iso);
+        cell.className = `p-1 sm:p-1.5 rounded-xl border flex flex-col justify-between transition cursor-pointer overflow-hidden ${
+          isToday ? 'border-indigo-500 bg-indigo-950/35' : 'border-slate-800/80 hover:border-slate-700 bg-slate-900/35'
+        }`;
+
+        const dotsHtml = dayTests.length
+          ? `<div class="flex items-center gap-0.5 flex-wrap">
+              ${dayTests.slice(0, 3).map(t => {
+                const sub = subjectsData.find(s => s.id === t.subjectId) || { color: '#6366f1' };
+                return `<span onclick="event.stopPropagation(); window.openEditTestModal('${t.id}')" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full flex-shrink-0" style="background:${sub.color}" title="${t.title}"></span>`;
+              }).join('')}
+              ${dayTests.length > 3 ? `<span class="text-[8px] text-slate-400">+${dayTests.length - 3}</span>` : ''}
+            </div>`
+          : '';
+
+        cell.innerHTML = `
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[11px] font-semibold ${isToday ? 'text-indigo-400' : 'text-slate-300'}">${d}</span>
+          </div>
+          ${dotsHtml}
+        `;
+        grid.appendChild(cell);
+      }
+    };
+
+    window.switchMainView = function(view) {
+      activeMainView = view;
+      if (currentUser) {
+        if (view === 'home') {
+          hydrateCalendarFromCache(currentUser.uid);
+        } else if (view === 'lessons') {
+          ensureActiveSubject();
+          renderSubjects();
+        } else if (view === 'classroom') {
+          hydrateClassroomFromCache(currentUser.uid);
+        }
+      }
+      applyMainViewState();
+      if (view === 'home') window.renderCalendar();
+      else if (view === 'lessons') renderLessons();
+      else if (view === 'classroom') renderClassroomView();
+    };
+
+    window.openAddTestModal = (dateStr) => {
+      document.getElementById('editingTestId').value = '';
+      document.getElementById('testTitle').value = '';
+      document.getElementById('testModalTitle').innerText = 'New Test or Quiz';
+      document.getElementById('deleteTestBtn').classList.add('hidden');
+      document.getElementById('saveTestBtn').innerText = 'Save';
+      if (dateStr) document.getElementById('testDate').value = dateStr;
+      else document.getElementById('testDate').valueAsDate = new Date();
+      document.getElementById('testModal').classList.remove('hidden');
+    };
+
+    window.openEditTestModal = (testId) => {
+      const t = testsData.find(item => item.id === testId);
+      if (!t) return;
+      document.getElementById('editingTestId').value = t.id;
+      document.getElementById('testTitle').value = t.title;
+      document.getElementById('testDate').value = t.date;
+      document.getElementById('testSubjectSelect').value = t.subjectId;
+      document.getElementById('testModalTitle').innerText = 'Edit Test / Quiz';
+      document.getElementById('deleteTestBtn').classList.remove('hidden');
+      document.getElementById('saveTestBtn').innerText = 'Update';
+      document.getElementById('testModal').classList.remove('hidden');
+    };
+
+    window.openAddLessonModal = () => {
+      ensureActiveSubject();
+      if (activeSubjectId) {
+        document.getElementById('lessonSubjectSelect').value = activeSubjectId;
+      }
+      document.getElementById('editingLessonId').value = '';
+      document.getElementById('lessonTitle').value = '';
+      document.getElementById('lessonContent').value = '';
+      document.getElementById('lessonHomework').value = '';
+      window.clearPrivateLessonImages();
+      window.clearPrivateLessonPdfs();
+      document.getElementById('lessonDate').valueAsDate = new Date();
+      document.getElementById('lessonModal').classList.remove('hidden');
+    };
+
+    window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+    window.openAddSubjectModal = () => document.getElementById('subjectModal').classList.remove('hidden');
+
+    window.changeCalendarMonth = (delta) => { window.calendarMonth += delta; window.renderCalendar(); };
+    window.goToCurrentMonth = () => { window.calendarYear = now.getFullYear(); window.calendarMonth = now.getMonth(); window.renderCalendar(); };
+
+    function applyMainViewState() {
+      const homeBtn = document.getElementById('menuBtn-home');
+      const lesBtn = document.getElementById('menuBtn-lessons');
+      const classBtn = document.getElementById('menuBtn-classroom');
+
+      const mHomeBtn = document.getElementById('mobileNav-home');
+      const mLesBtn = document.getElementById('mobileNav-lessons');
+      const mClassBtn = document.getElementById('mobileNav-classroom');
+
+      const lessonsSidebar = document.getElementById('lessonsSidebarSection');
+      const mobileSubjectBar = document.getElementById('mobileLessonsSubjectBar');
+      const calBox = document.getElementById('calendarContainer');
+      const lesBox = document.getElementById('lessonsContainer');
+      const classBox = document.getElementById('classroomContainer');
+
+      homeBtn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition text-slate-400 hover:text-white hover:bg-slate-800/40';
+      lesBtn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition text-slate-400 hover:text-white hover:bg-slate-800/40';
+      classBtn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition text-slate-400 hover:text-white hover:bg-slate-800/40';
+
+      mHomeBtn.className = 'flex flex-col items-center justify-center gap-0.5 py-1 px-4 rounded-xl text-slate-400';
+      mLesBtn.className = 'flex flex-col items-center justify-center gap-0.5 py-1 px-4 rounded-xl text-slate-400';
+      mClassBtn.className = 'flex flex-col items-center justify-center gap-0.5 py-1 px-4 rounded-xl text-slate-400';
+
+      calBox.classList.add('hidden');
+      lesBox.classList.add('hidden');
+      classBox.classList.add('hidden');
+      lessonsSidebar.classList.add('hidden');
+      mobileSubjectBar.classList.add('hidden');
+
+      if (activeMainView === 'home') {
+        homeBtn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition bg-indigo-600/15 text-indigo-400';
+        mHomeBtn.className = 'flex flex-col items-center justify-center gap-0.5 py-1 px-4 rounded-xl text-indigo-400 bg-indigo-600/10';
+        calBox.classList.remove('hidden');
+      } else if (activeMainView === 'lessons') {
+        lesBtn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition bg-indigo-600/15 text-indigo-400';
+        mLesBtn.className = 'flex flex-col items-center justify-center gap-0.5 py-1 px-4 rounded-xl text-indigo-400 bg-indigo-600/10';
+        lessonsSidebar.classList.remove('hidden');
+        mobileSubjectBar.classList.remove('hidden');
+        lesBox.classList.remove('hidden');
+      } else if (activeMainView === 'classroom') {
+        classBtn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition bg-indigo-600/15 text-indigo-400';
+        mClassBtn.className = 'flex flex-col items-center justify-center gap-0.5 py-1 px-4 rounded-xl text-indigo-400 bg-indigo-600/10';
+        classBox.classList.remove('hidden');
+      }
+
+      syncHeaderActionButton();
+      updateHeader();
+    }
+
+    function updateHeader() {
+      const sub = subjectsData.find(s => s.id === activeSubjectId);
+      const title = document.getElementById('currentSubjectTitle');
+      const subtitle = document.getElementById('currentSubjectSubtitle');
+
+      if (activeMainView === 'home') {
+        title.innerText = 'Home';
+        subtitle.innerText = '• Overview & Tests';
+      } else if (activeMainView === 'lessons') {
+        title.innerText = sub ? sub.title : 'Lessons';
+        subtitle.innerText = sub ? '• Private subject lessons' : '• Create a subject to start';
+      } else {
+        title.innerText = classroomData ? classroomData.name : 'My Classroom';
+        subtitle.innerText = classroomData ? `• Code: ${classroomData.classroomId}` : '• Shared classroom hub';
+      }
+    }
+
+    function renderSubjects() {
+      const list = document.getElementById('subjectsList');
+      const pills = document.getElementById('mobileSubjectsPills');
+      const lSelect = document.getElementById('lessonSubjectSelect');
+      const tSelect = document.getElementById('testSubjectSelect');
+
+      const prevLessonSel = lSelect.value || activeSubjectId;
+      const prevTestSel = tSelect.value;
+
+      list.innerHTML = '';
+      pills.innerHTML = '';
+      lSelect.innerHTML = '';
+      tSelect.innerHTML = '';
+
+      const validIds = new Set(subjectsData.map(s => s.id));
+      document.getElementById('badge-all').innerText = lessonsData.filter(l => validIds.has(l.subjectId)).length;
+
+      subjectsData.forEach(sub => {
+        const isActive = activeSubjectId === sub.id;
+        const count = lessonsData.filter(l => l.subjectId === sub.id).length;
+
+        const row = document.createElement('div');
+        row.className = 'group relative flex items-center';
+        row.innerHTML = `
+          <button onclick="selectSubject('${sub.id}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition pr-8 ${
+            isActive ? 'bg-slate-800/80 text-indigo-400 font-semibold' : 'text-slate-400 hover:bg-slate-800/40'
+          }">
+            <span class="flex items-center gap-2 truncate">
+              <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${sub.color}"></span>
+              <span class="truncate">${sub.title}</span>
+            </span>
+            <span class="text-[10px] text-slate-400">${count}</span>
+          </button>
+          <button type="button" onclick="handleDeletePrivateSubject('${sub.id}')" title="Delete Subject" class="absolute right-1.5 opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 text-xs p-1 transition">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        `;
+        list.appendChild(row);
+
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.onclick = () => selectSubject(sub.id);
+        pill.className = `px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap flex items-center gap-1.5 flex-shrink-0 transition ${
+          isActive ? 'bg-indigo-600 text-white' : 'bg-slate-800/80 text-slate-300 border border-slate-700/70'
+        }`;
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${sub.color}"></span>${sub.title}`;
+        pills.appendChild(pill);
+
+        const o1 = document.createElement('option'); o1.value = sub.id; o1.innerText = sub.title; lSelect.appendChild(o1);
+        const o2 = document.createElement('option'); o2.value = sub.id; o2.innerText = sub.title; tSelect.appendChild(o2);
+      });
+
+      if (prevLessonSel && validIds.has(prevLessonSel)) lSelect.value = prevLessonSel;
+      if (prevTestSel && validIds.has(prevTestSel)) tSelect.value = prevTestSel;
+    }
+
+    window.selectSubject = function(id) {
+      activeSubjectId = id;
+      updateHeader();
+      renderSubjects();
+      renderLessons();
+    };
+
+    function getLessonImagesArray(l) {
+      if (Array.isArray(l.imageUrls) && l.imageUrls.length) return l.imageUrls.filter(isSafeImageUrl);
+      if (l.imageUrl && isSafeImageUrl(l.imageUrl)) return [l.imageUrl];
+      return [];
+    }
+
+    function getLessonPdfsArray(l) {
+      if (Array.isArray(l.pdfFiles) && l.pdfFiles.length) return l.pdfFiles.filter(p => p && isSafePdfUrl(p.url));
+      return [];
+    }
+
+    function buildLessonAttachmentsHtml(imgs, pdfs = []) {
+      let html = '';
+      if (imgs && imgs.length) {
+        if (imgs.length === 1) {
+          html += `
+            <div class="pt-2">
+              <img src="${imgs[0]}" alt="Attachment" onclick="openLightbox(${JSON.stringify(imgs).replace(/"/g, '&quot;')}, 0)" class="max-h-56 sm:max-h-60 rounded-xl border border-slate-700/80 object-cover cursor-zoom-in hover:opacity-90 transition">
+            </div>
+          `;
+        } else {
+          const gridCols = imgs.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
+          const itemsHtml = imgs.map((imgUrl, i) => `
+            <div class="aspect-square rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950">
+              <img src="${imgUrl}" alt="Attachment ${i+1}" onclick="openLightbox(${JSON.stringify(imgs).replace(/"/g, '&quot;')}, ${i})" class="w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition">
+            </div>
+          `).join('');
+          html += `
+            <div class="pt-2 space-y-1">
+              <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">${imgs.length} Images</span>
+              <div class="grid ${gridCols} gap-2">${itemsHtml}</div>
+            </div>
+          `;
+        }
+      }
+
+      if (pdfs && pdfs.length) {
+        const pdfItemsHtml = pdfs.map((pdf, idx) => {
+          const sizeBadge = pdf.size ? ` • ${formatFileSize(pdf.size)}` : '';
+          return `
+            <a href="${pdf.url}" target="_blank" rel="noopener noreferrer" download="${(pdf.name || `document-${idx + 1}.pdf`).replace(/"/g, '')}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs text-slate-200 transition">
+              <span class="flex items-center gap-2 min-w-0">
+                <i class="fa-solid fa-file-pdf text-rose-400 flex-shrink-0"></i>
+                <span class="truncate font-medium">${pdf.name || `PDF ${idx + 1}`}${sizeBadge}</span>
+              </span>
+              <span class="text-[10px] font-semibold text-indigo-400 flex-shrink-0">Open <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>
+            </a>
+          `;
+        }).join('');
+        html += `
+          <div class="pt-2 space-y-1.5">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">PDF Attachments (${pdfs.length})</span>
+            <div class="space-y-1.5">${pdfItemsHtml}</div>
+          </div>
+        `;
+      }
+      return html;
+    }
+
+    function renderLessons() {
+      const box = document.getElementById('lessonsListInner');
+      box.innerHTML = '';
+
+      if (!activeSubjectId) {
+        box.innerHTML = '<p class="text-xs text-slate-400 text-center py-12">Create a private subject to start adding lessons.</p>';
+        return;
+      }
+
+      const sub = subjectsData.find(s => s.id === activeSubjectId);
+      const items = lessonsData.filter(l => l.subjectId === activeSubjectId);
+
+      if (!items.length) {
+        box.innerHTML = `<p class="text-xs text-slate-400 text-center py-12">No lessons in ${sub ? sub.title : 'this subject'} yet.</p>`;
+        return;
+      }
+
+      items.forEach(lesson => {
+        const imgs = getLessonImagesArray(lesson);
+        const pdfs = getLessonPdfsArray(lesson);
+        const card = document.createElement('div');
+        card.className = 'glass-panel border border-slate-800/80 rounded-2xl p-3.5 sm:p-4 space-y-2 relative group';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-indigo-400">${formatClearDate(lesson.date)}</span>
+            <button type="button" onclick="handleDeletePrivateLesson('${lesson.id}')" title="Delete Lesson" class="text-slate-500 hover:text-rose-400 text-xs p-1 transition">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+          <h3 class="text-sm font-bold text-white">${lesson.title}</h3>
+          <p class="text-xs text-slate-300 leading-relaxed whitespace-pre-line">${lesson.content}</p>
+          ${lesson.homework ? `<p class="text-xs text-amber-400 font-medium pt-1"><i class="fa-solid fa-pencil"></i> HW: ${lesson.homework}</p>` : ''}
+          ${buildLessonAttachmentsHtml(imgs, pdfs)}
+        `;
+        box.appendChild(card);
+      });
+    }
+
+    function isClassroomOwner(uid = currentUser && currentUser.uid) {
+      return Boolean(uid && classroomData && classroomData.ownerUid === uid);
+    }
+
+    function isClassroomAdmin(uid = currentUser && currentUser.uid) {
+      if (!uid || !classroomData) return false;
+      if (classroomData.ownerUid === uid) return true;
+      const admins = Array.isArray(classroomData.adminUids) ? classroomData.adminUids : [];
+      return admins.includes(uid);
+    }
+
+    function getMemberPerms(uid) {
+      if (!classroomData || !classroomData.memberPermissions || !uid) return {};
+      return classroomData.memberPermissions[uid] || {};
+    }
+
+    function allowAllSendChatSetting() {
+      if (!classroomData) return true;
+      return classroomData.allowAllSendChat !== false;
+    }
+
+    function allowAllPostLessonsSetting() {
+      if (!classroomData) return false;
+      return Boolean(classroomData.allowAllPostLessons);
+    }
+
+    function isEffectiveChatAllowed(uid) {
+      if (!uid || !classroomData) return false;
+      if (isClassroomAdmin(uid)) return true;
+      const perms = getMemberPerms(uid);
+      if (typeof perms.canChat === 'boolean') return perms.canChat;
+      return allowAllSendChatSetting();
+    }
+
+    function isEffectiveLessonsAllowed(uid) {
+      if (!uid || !classroomData) return false;
+      if (isClassroomAdmin(uid)) return true;
+      const perms = getMemberPerms(uid);
+      if (typeof perms.canPostLessons === 'boolean') return perms.canPostLessons;
+      return allowAllPostLessonsSetting();
+    }
+
+    function canManageClassroomSubjects() {
+      if (!currentUser || !classroomData) return false;
+      if (isClassroomAdmin(currentUser.uid)) return true;
+      return Boolean(getMemberPerms(currentUser.uid).canManageSubjects);
+    }
+
+    function canPostClassroomLessons() {
+      if (!currentUser || !classroomData) return false;
+      return isEffectiveLessonsAllowed(currentUser.uid);
+    }
+
+    function canSendClassroomChat() {
+      if (!currentUser || !classroomData) return false;
+      return isEffectiveChatAllowed(currentUser.uid);
+    }
+
+    function canModerateClassroom() {
+      if (!currentUser || !classroomData) return false;
+      if (isClassroomAdmin(currentUser.uid)) return true;
+      return Boolean(getMemberPerms(currentUser.uid).canModerate);
+    }
+
+    function backgroundSyncMemberMeta(classroomId) {
+      if (!currentUser || !classroomId || leavingClassroomIds.has(classroomId)) return;
+      const displayName = getCurrentUserDisplayName();
+      setDoc(doc(db, 'artifacts', APP_ID, 'classrooms', classroomId), {
+        memberIds: arrayUnion(currentUser.uid),
+        membersMeta: {
+          [currentUser.uid]: {
+            name: displayName,
+            email: currentUser.email || ''
+          }
+        }
+      }, { merge: true }).catch(() => {});
+    }
+
+    function checkUserClassroom(uid) {
+      hydrateClassroomFromCache(uid);
+      ensureActiveClassroomSubject();
+      if (activeMainView === 'classroom') {
+        updateHeader();
+        renderClassroomView();
+      }
+
+      if (unsubUserDoc) unsubUserDoc();
+      unsubUserDoc = onSnapshot(doc(db, 'artifacts', APP_ID, 'users', uid), (userSnap) => {
+        if (userSnap.exists()) {
+          const data = userSnap.data();
+          let ids = Array.isArray(data.classroomIds) ? data.classroomIds : [];
+          if (!ids.length && data.classroomId) ids = [data.classroomId];
+          userJoinedClassrooms = ids.filter(id => !leavingClassroomIds.has(id));
+
+          const preferredActive = (!leavingClassroomIds.has(data.activeClassroomId)) ? data.activeClassroomId : null;
+          if (preferredActive && userJoinedClassrooms.includes(preferredActive)) {
+            userJoinedClassroomId = preferredActive;
+          } else if (userJoinedClassrooms.length) {
+            if (!userJoinedClassroomId || !userJoinedClassrooms.includes(userJoinedClassroomId)) {
+              userJoinedClassroomId = userJoinedClassrooms[0];
+            }
+          } else {
+            userJoinedClassroomId = null;
+          }
+        } else {
+          userJoinedClassrooms = [];
+          userJoinedClassroomId = null;
+        }
+
+        if (userJoinedClassroomId && !leavingClassroomIds.has(userJoinedClassroomId)) {
+          if (!classroomData && allClassroomDetailsMap[userJoinedClassroomId]) {
+            classroomData = allClassroomDetailsMap[userJoinedClassroomId];
+          }
+          ensureActiveClassroomSubject();
+          updateHeader();
+          renderClassroomView();
+          listenToClassroom(userJoinedClassroomId);
+        } else {
+          if (unsubClassroom) { unsubClassroom(); unsubClassroom = null; }
+          if (unsubClassroomLessons) { unsubClassroomLessons(); unsubClassroomLessons = null; }
+          if (unsubClassroomChat) { unsubClassroomChat(); unsubClassroomChat = null; }
+          classroomData = null;
+          classroomLessonsData = [];
+          classroomChatMessages = [];
+          window.activeClassroomSubjectId = null;
+          updateHeader();
+          renderClassroomView();
+        }
+
+        writeClassroomCache(uid);
+        refreshHubClassroomCards();
+      });
+    }
+
+    async function refreshHubClassroomCards() {
+      const activeIds = userJoinedClassrooms.filter(cid => !leavingClassroomIds.has(cid));
+      if (!activeIds.length || !currentUser) return;
+      const results = await Promise.all(
+        activeIds.map(async (cid) => {
+          try {
+            if (leavingClassroomIds.has(cid)) return null;
+            const cSnap = await getDoc(doc(db, 'artifacts', APP_ID, 'classrooms', cid));
+            if (leavingClassroomIds.has(cid)) return null;
+            return cSnap.exists() ? { cid, data: { id: cid, ...cSnap.data() } } : null;
+          } catch (_) {
+            return null;
+          }
+        })
+      );
+
+      let changed = false;
+      for (const item of results) {
+        if (item && !leavingClassroomIds.has(item.cid)) {
+          allClassroomDetailsMap[item.cid] = item.data;
+          changed = true;
+        }
+      }
+      if (changed) {
+        writeClassroomCache(currentUser.uid);
+        if (activeMainView === 'classroom') renderClassroomView();
+      }
+    }
+
+    function listenToClassroomLessons(classroomId) {
+      if (unsubClassroomLessons) unsubClassroomLessons();
+      unsubClassroomLessons = onSnapshot(
+        query(collection(db, 'artifacts', APP_ID, 'classrooms', classroomId, 'lessons'), orderBy('date', 'desc')),
+        (snap) => {
+          if (leavingClassroomIds.has(classroomId)) return;
+          classroomLessonsData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (currentUser) writeClassroomCache(currentUser.uid);
+          if (activeMainView === 'classroom') renderClassroomView();
+        }
+      );
+    }
+
+    function listenToClassroomChat(classroomId) {
+      if (unsubClassroomChat) unsubClassroomChat();
+      unsubClassroomChat = onSnapshot(
+        query(collection(db, 'artifacts', APP_ID, 'classrooms', classroomId, 'messages'), orderBy('createdAt', 'asc'), limit(120)),
+        (snap) => {
+          if (leavingClassroomIds.has(classroomId)) return;
+          classroomChatMessages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (activeMainView === 'classroom' && window.activeClassroomSection === 'chat') {
+            renderClassroomChat();
+          }
+        },
+        (err) => {
+          console.warn('Chat listener notice:', err.message);
+        }
+      );
+    }
+
+    function listenToClassroom(classroomId) {
+      if (!classroomId || leavingClassroomIds.has(classroomId)) return;
+      if (unsubClassroom) unsubClassroom();
+      listenToClassroomLessons(classroomId);
+      listenToClassroomChat(classroomId);
+      backgroundSyncMemberMeta(classroomId);
+
+      unsubClassroom = onSnapshot(doc(db, 'artifacts', APP_ID, 'classrooms', classroomId), async (snap) => {
+        if (leavingClassroomIds.has(classroomId)) return;
+        if (snap.exists()) {
+          classroomData = snap.data();
+          allClassroomDetailsMap[classroomId] = { id: classroomId, ...classroomData };
+          if (currentUser) writeClassroomCache(currentUser.uid);
+          ensureActiveClassroomSubject();
+          updateHeader();
+          renderClassroomView();
+          if (!document.getElementById('classroomInfoModal').classList.contains('hidden')) {
+            renderClassroomInfoModal();
+          }
+        } else {
+          if (unsubClassroomLessons) { unsubClassroomLessons(); unsubClassroomLessons = null; }
+          if (unsubClassroomChat) { unsubClassroomChat(); unsubClassroomChat = null; }
+          classroomLessonsData = [];
+          classroomChatMessages = [];
+          userJoinedClassrooms = userJoinedClassrooms.filter(id => id !== classroomId);
+          delete allClassroomDetailsMap[classroomId];
+
+          if (currentUser) {
+            const nextId = userJoinedClassrooms.length ? userJoinedClassrooms[0] : null;
+            userJoinedClassroomId = nextId;
+            classroomData = nextId ? (allClassroomDetailsMap[nextId] || null) : null;
+            writeClassroomCache(currentUser.uid);
+            try {
+              await updateDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid), {
+                classroomIds: arrayRemove(classroomId),
+                activeClassroomId: nextId || '',
+                classroomId: nextId || ''
+              });
+            } catch (_) {}
+            if (nextId) listenToClassroom(nextId);
+          } else {
+            userJoinedClassroomId = null;
+            classroomData = null;
+          }
+
+          window.activeClassroomSubjectId = null;
+          window.activeClassroomSection = 'lessons';
+          openClassroomMenuHub();
+          updateHeader();
+          renderClassroomView();
+        }
+      });
+    }
+
+    window.switchClassroomTab = function(tabName) {
+      window.activeClassroomSection = tabName;
+      if (tabName === 'lessons') {
+        ensureActiveClassroomSubject();
+      }
+      renderClassroomView();
+      if (tabName === 'chat') scrollChatToBottom();
+    };
+
+    function applyClassroomSectionVisibility() {
+      const chatTabBtn = document.getElementById('classroomTab-chat');
+      const lessonsPanel = document.getElementById('classroomLessonsPanel');
+      const chatPanel = document.getElementById('classroomChatPanel');
+      const isChat = window.activeClassroomSection === 'chat';
+
+      if (chatTabBtn) {
+        chatTabBtn.className = isChat
+          ? 'px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition flex-shrink-0 bg-indigo-600 text-white'
+          : 'px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition flex-shrink-0 bg-slate-800/80 text-slate-300 hover:bg-slate-700';
+      }
+
+      if (lessonsPanel && chatPanel) {
+        lessonsPanel.classList.toggle('hidden', isChat);
+        chatPanel.classList.toggle('hidden', !isChat);
+      }
+    }
+
+    function scrollChatToBottom() {
+      const box = document.getElementById('classroomChatMessages');
+      if (box) {
+        requestAnimationFrame(() => {
+          box.scrollTop = box.scrollHeight;
+        });
+      }
+    }
+
+    window.copyFirestoreRulesSnippet = function() {
+      const rules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /artifacts/classlog-v1/classrooms/{classroomId} {\n      allow read, create: if request.auth != null;\n      allow update, delete: if request.auth != null;\n      match /{subcollection}/{docId} {\n        allow read, write: if request.auth != null;\n      }\n    }\n    match /artifacts/classlog-v1/users/{userId}/{document=**} {\n      allow read, write: if request.auth != null && request.auth.uid == userId;\n    }\n  }\n}`;
+      navigator.clipboard.writeText(rules);
+      alert('Copied Firestore Security Rules to clipboard! Paste them in Firebase Console -> Firestore -> Rules -> Publish.');
+    };
+
+    function renderClassroomChat() {
+      const box = document.getElementById('classroomChatMessages');
+      const form = document.getElementById('classroomChatForm');
+      const notice = document.getElementById('chatDisabledNotice');
+      if (!box) return;
+
+      const allowed = canSendClassroomChat();
+      if (form) form.classList.toggle('hidden', !allowed);
+      if (notice) notice.classList.toggle('hidden', allowed);
+
+      box.innerHTML = '';
+
+      if (!classroomChatMessages.length) {
+        box.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-10">
+            <div class="w-10 h-10 rounded-full bg-slate-800/80 text-slate-400 flex items-center justify-center mb-2">
+              <i class="fa-regular fa-comments text-sm"></i>
+            </div>
+            <p class="text-xs font-medium text-slate-300">No messages yet</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Start the conversation with your classroom</p>
+          </div>
+        `;
+        return;
+      }
+
+      const canMod = canModerateClassroom();
+      classroomChatMessages.forEach(msg => {
+        const timeLabel = formatMessageTime(msg.createdAt);
+
+        if (msg.type === 'system') {
+          const sysRow = document.createElement('div');
+          sysRow.className = 'flex items-center justify-center py-1';
+          sysRow.innerHTML = `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/80 border border-slate-800/80 text-[10px] text-slate-400">
+              <i class="fa-solid ${msg.icon || 'fa-circle-info'} text-[9px] text-slate-500"></i>
+              <span>${msg.text || ''}</span>
+              ${timeLabel ? `<span class="text-slate-600">• ${timeLabel}</span>` : ''}
+            </div>
+          `;
+          box.appendChild(sysRow);
+          return;
+        }
+
+        const isMe = currentUser && msg.senderUid === currentUser.uid;
+        const isMsgAdmin = isClassroomAdmin(msg.senderUid);
+        const bubble = document.createElement('div');
+        bubble.className = `flex flex-col max-w-[82%] sm:max-w-[70%] group ${isMe ? 'ml-auto items-end' : 'mr-auto items-start'}`;
+
+        bubble.innerHTML = `
+          <div class="flex items-center gap-1.5 mb-0.5 px-1">
+            ${!isMe ? `<span class="text-[10px] font-semibold text-slate-400">${msg.senderName || 'Member'}</span>` : ''}
+            ${isMsgAdmin ? `<span class="text-[9px] font-semibold px-1.5 py-0.2 rounded-full bg-indigo-500/20 text-indigo-300">Admin</span>` : ''}
+            <span class="text-[10px] text-slate-500">${timeLabel}</span>
+            ${(isMe || canMod) ? `
+              <button type="button" onclick="handleDeleteChatMessage('${msg.id}')" title="Delete message" class="text-slate-500 hover:text-rose-400 text-[10px] transition ml-0.5">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            ` : ''}
+          </div>
+          <div class="px-3.5 py-2 rounded-2xl text-xs leading-relaxed break-words ${
+            isMe
+              ? 'bg-indigo-600 text-white rounded-br-sm'
+              : 'glass-panel text-slate-100 border border-slate-800/80 rounded-bl-sm'
+          }">
+            ${msg.text}
+          </div>
+        `;
+        box.appendChild(bubble);
+      });
+
+      scrollChatToBottom();
+    }
+
+    window.handleSendClassroomMessage = async function(e) {
+      e.preventDefault();
+      if (!currentUser || !userJoinedClassroomId || !canSendClassroomChat()) return;
+
+      const input = document.getElementById('classroomChatInput');
+      const btn = document.getElementById('sendChatBtn');
+      const errBanner = document.getElementById('chatErrorBanner');
+      const errText = document.getElementById('chatErrorBannerText');
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (errBanner) errBanner.classList.add('hidden');
+      const displayName = getCurrentUserDisplayName();
+      input.value = '';
+      if (btn) btn.disabled = true;
+
+      try {
+        await addDoc(collection(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId, 'messages'), {
+          type: 'text',
+          text,
+          senderUid: currentUser.uid,
+          senderName: displayName,
+          createdAt: serverTimestamp()
+        });
+        backgroundSyncMemberMeta(userJoinedClassroomId);
+        scrollChatToBottom();
+      } catch (err) {
+        input.value = text;
+        if (errBanner && errText) {
+          errText.innerText = `Firestore blocked write on messages (${err.message}). Update rules in Firebase Console.`;
+          errBanner.classList.remove('hidden');
+        }
+        alert('Failed to send message: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.handleDeleteChatMessage = function(msgId) {
+      if (!currentUser || !userJoinedClassroomId || !msgId) return;
+      const targetMsg = classroomChatMessages.find(m => m.id === msgId);
+      const actorName = getCurrentUserDisplayName();
+      const isDeletingOwn = targetMsg && targetMsg.senderUid === currentUser.uid;
+      const noticeText = isDeletingOwn
+        ? `${actorName} deleted a message`
+        : `${actorName} removed ${targetMsg && targetMsg.senderName ? `${targetMsg.senderName}'s` : 'a'} message`;
+
+      window.requestAppleConfirm({
+        title: 'Delete Message?',
+        message: 'This message will be permanently removed and a deletion note will appear in chat.',
+        confirmText: 'Delete',
+        icon: 'fa-comment-slash',
+        onConfirm: async () => {
+          const prevMessages = [...classroomChatMessages];
+          classroomChatMessages = classroomChatMessages.filter(m => m.id !== msgId);
+          renderClassroomChat();
+          try {
+            await deleteDoc(doc(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId, 'messages', msgId));
+            await postClassroomSystemNotice(userJoinedClassroomId, noticeText, 'fa-trash-can');
+          } catch (err) {
+            classroomChatMessages = prevMessages;
+            renderClassroomChat();
+            alert('Failed to delete message: ' + err.message);
+          }
+        }
+      });
+    };
+
+    window.openClassroomInfoModal = function() {
+      if (!classroomData) return;
+      renderClassroomInfoModal();
+      document.getElementById('classroomInfoModal').classList.remove('hidden');
+    };
+
+    function buildResetMemberPermissionsForKey(permKey) {
+      const existingMap = classroomData && classroomData.memberPermissions && typeof classroomData.memberPermissions === 'object'
+        ? classroomData.memberPermissions
+        : {};
+      const nextMap = {};
+      for (const [uid, perms] of Object.entries(existingMap)) {
+        if (perms && typeof perms === 'object') {
+          const { [permKey]: _removed, ...rest } = perms;
+          if (Object.keys(rest).length > 0) {
+            nextMap[uid] = rest;
+          }
+        }
+      }
+      return nextMap;
+    }
+
+    window.toggleAllowAllSendChat = async function() {
+      if (!isClassroomAdmin() || !userJoinedClassroomId || !classroomData) return;
+      const nextVal = !allowAllSendChatSetting();
+      const nextMemberPerms = buildResetMemberPermissionsForKey('canChat');
+      const prevData = { ...classroomData };
+
+      classroomData = {
+        ...classroomData,
+        allowAllSendChat: nextVal,
+        memberPermissions: nextMemberPerms
+      };
+      if (allClassroomDetailsMap[userJoinedClassroomId]) {
+        allClassroomDetailsMap[userJoinedClassroomId] = { ...classroomData, id: userJoinedClassroomId };
+      }
+      renderClassroomInfoModal();
+      renderClassroomView();
+
+      try {
+        await updateDoc(doc(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId), {
+          allowAllSendChat: nextVal,
+          memberPermissions: nextMemberPerms
+        });
+      } catch (err) {
+        classroomData = prevData;
+        renderClassroomInfoModal();
+        renderClassroomView();
+        alert('Failed to update chat policy: ' + err.message);
+      }
+    };
+
+    window.toggleAllowAllPostLessons = async function() {
+      if (!isClassroomAdmin() || !userJoinedClassroomId || !classroomData) return;
+      const nextVal = !allowAllPostLessonsSetting();
+      const nextMemberPerms = buildResetMemberPermissionsForKey('canPostLessons');
+      const prevData = { ...classroomData };
+
+      classroomData = {
+        ...classroomData,
+        allowAllPostLessons: nextVal,
+        memberPermissions: nextMemberPerms
+      };
+      if (allClassroomDetailsMap[userJoinedClassroomId]) {
+        allClassroomDetailsMap[userJoinedClassroomId] = { ...classroomData, id: userJoinedClassroomId };
+      }
+      renderClassroomInfoModal();
+      renderClassroomView();
+
+      try {
+        await updateDoc(doc(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId), {
+          allowAllPostLessons: nextVal,
+          memberPermissions: nextMemberPerms
+        });
+      } catch (err) {
+        classroomData = prevData;
+        renderClassroomInfoModal();
+        renderClassroomView();
+        alert('Failed to update lesson policy: ' + err.message);
+      }
+    };
+
+    window.toggleMemberAdminRole = async function(memberUid) {
+      if (!isClassroomAdmin() || !userJoinedClassroomId || !classroomData) return;
+      if (memberUid === classroomData.ownerUid) return;
+
+      const currentlyAdmin = isClassroomAdmin(memberUid);
+      try {
+        await updateDoc(doc(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId), {
+          adminUids: currentlyAdmin ? arrayRemove(memberUid) : arrayUnion(memberUid)
+        });
+      } catch (err) {
+        alert('Failed to update admin role: ' + err.message);
+      }
+    };
+
+    window.toggleMemberPermission = async function(memberUid, permKey) {
+      if (!isClassroomAdmin() || !userJoinedClassroomId || !classroomData) return;
+      if (memberUid === classroomData.ownerUid || isClassroomAdmin(memberUid)) return;
+
+      const currentPerms = getMemberPerms(memberUid);
+      let nextVal;
+      if (permKey === 'canChat') {
+        nextVal = !isEffectiveChatAllowed(memberUid);
+      } else if (permKey === 'canPostLessons') {
+        nextVal = !isEffectiveLessonsAllowed(memberUid);
+      } else {
+        nextVal = !Boolean(currentPerms[permKey]);
+      }
+
+      const nextMemberPerms = {
+        ...(classroomData.memberPermissions || {}),
+        [memberUid]: {
+          ...currentPerms,
+          [permKey]: nextVal
+        }
+      };
+      const prevData = { ...classroomData };
+
+      classroomData = {
+        ...classroomData,
+        memberPermissions: nextMemberPerms
+      };
+      if (allClassroomDetailsMap[userJoinedClassroomId]) {
+        allClassroomDetailsMap[userJoinedClassroomId] = { ...classroomData, id: userJoinedClassroomId };
+      }
+      renderClassroomInfoModal();
+      renderClassroomView();
+
+      try {
+        await setDoc(doc(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId), {
+          memberPermissions: {
+            [memberUid]: {
+              ...currentPerms,
+              [permKey]: nextVal
+            }
+          }
+        }, { merge: true });
+      } catch (err) {
+        classroomData = prevData;
+        renderClassroomInfoModal();
+        renderClassroomView();
+        alert('Failed to update member permission: ' + err.message);
+      }
+    };
+
+    function renderClassroomInfoModal() {
+      if (!classroomData) return;
+      const isAdmin = isClassroomAdmin();
+      const isOwner = isClassroomOwner();
+      const memberIds = Array.isArray(classroomData.memberIds) && classroomData.memberIds.length
+        ? classroomData.memberIds
+        : [classroomData.ownerUid].filter(Boolean);
+      const membersMeta = classroomData.membersMeta || {};
+
+      document.getElementById('infoModalClassName').innerText = classroomData.name;
+      document.getElementById('infoModalClassCode').innerText = `Invite Code: ${classroomData.classroomId}`;
+      document.getElementById('infoModalMemberCount').innerText = `${memberIds.length} ${memberIds.length === 1 ? 'member' : 'members'}`;
+
+      const globalBox = document.getElementById('adminGlobalPolicyBox');
+      const toggleAllChatBtn = document.getElementById('toggleAllChatBtn');
+      const toggleAllPostBtn = document.getElementById('toggleAllPostBtn');
+      globalBox.classList.toggle('hidden', !isAdmin);
+
+      if (isAdmin) {
+        const chatAll = allowAllSendChatSetting();
+        toggleAllChatBtn.className = `w-11 h-6 rounded-full transition flex items-center px-0.5 flex-shrink-0 ${chatAll ? 'bg-emerald-600 justify-end' : 'bg-slate-700 justify-start'}`;
+
+        const postAll = allowAllPostLessonsSetting();
+        toggleAllPostBtn.className = `w-11 h-6 rounded-full transition flex items-center px-0.5 flex-shrink-0 ${postAll ? 'bg-emerald-600 justify-end' : 'bg-slate-700 justify-start'}`;
+      }
+
+      document.getElementById('infoModalDeleteClassBtn').classList.toggle('hidden', !isOwner);
+
+      const listEl = document.getElementById('classroomMembersList');
+      listEl.innerHTML = '';
+
+      memberIds.forEach(uid => {
+        const isCreatorRow = uid === classroomData.ownerUid;
+        const isMemberAdmin = isClassroomAdmin(uid);
+        const meta = membersMeta[uid] || {};
+        const fallbackLabel = uid === (currentUser && currentUser.uid)
+          ? (getCurrentUserDisplayName() || currentUser.email || 'You')
+          : `Member (${uid.slice(0, 6)})`;
+        const nameLabel = meta.name || fallbackLabel;
+        const perms = getMemberPerms(uid);
+
+        const canLessons = isEffectiveLessonsAllowed(uid);
+        const canSubjects = isMemberAdmin || Boolean(perms.canManageSubjects);
+        const canChat = isEffectiveChatAllowed(uid);
+
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-2xl bg-slate-900/70 border border-slate-800/80 space-y-2.5';
+
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-full bg-indigo-600/25 text-indigo-300 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                ${nameLabel.slice(0, 1).toUpperCase()}
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-white truncate">${nameLabel}</p>
+                ${meta.email ? `<p class="text-[10px] text-slate-400 truncate">${meta.email}</p>` : ''}
+              </div>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded-full ${isCreatorRow ? 'bg-indigo-600 text-white' : (isMemberAdmin ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-300')}">
+              ${isCreatorRow ? 'Owner' : (isMemberAdmin ? 'Admin' : 'Member')}
+            </span>
+          </div>
+
+          ${isAdmin && !isCreatorRow ? `
+            <div class="pt-2 border-t border-slate-800/70 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Role &amp; Access</span>
+                <button type="button" onclick="toggleMemberAdminRole('${uid}')" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition ${
+                  isMemberAdmin
+                    ? 'bg-amber-950/60 text-amber-300 border-amber-500/30 hover:bg-amber-900/50'
+                    : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                }">
+                  <i class="fa-solid fa-shield-halved mr-1"></i>${isMemberAdmin ? 'Revoke Admin' : 'Make Admin'}
+                </button>
+              </div>
+
+              ${!isMemberAdmin ? `
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" onclick="toggleMemberPermission('${uid}', 'canPostLessons')" class="px-2 py-1.5 rounded-xl text-[10px] font-semibold border text-center transition ${
+                    canLessons
+                      ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
+                      : 'bg-slate-950/70 text-slate-400 border-slate-800 hover:text-slate-200'
+                  }">
+                    <span class="block text-[9px] uppercase tracking-wider opacity-75">Lessons</span>
+                    ${canLessons ? 'Allowed' : 'No'}
+                  </button>
+
+                  <button type="button" onclick="toggleMemberPermission('${uid}', 'canManageSubjects')" class="px-2 py-1.5 rounded-xl text-[10px] font-semibold border text-center transition ${
+                    canSubjects
+                      ? 'bg-indigo-950/60 text-indigo-300 border-indigo-500/30'
+                      : 'bg-slate-950/70 text-slate-400 border-slate-800 hover:text-slate-200'
+                  }">
+                    <span class="block text-[9px] uppercase tracking-wider opacity-75">Subjects</span>
+                    ${canSubjects ? 'Allowed' : 'No'}
+                  </button>
+
+                  <button type="button" onclick="toggleMemberPermission('${uid}', 'canChat')" class="px-2 py-1.5 rounded-xl text-[10px] font-semibold border text-center transition ${
+                    canChat
+                      ? 'bg-indigo-950/60 text-indigo-300 border-indigo-500/30'
+                      : 'bg-rose-950/60 text-rose-300 border-rose-500/30'
+                  }">
+                    <span class="block text-[9px] uppercase tracking-wider opacity-75">Chat</span>
+                    ${canChat ? 'Allowed' : 'Muted'}
+                  </button>
+                </div>
+              ` : `
+                <p class="text-[10px] text-slate-400">Full admin permissions (lessons, subjects, and moderation)</p>
+              `}
+            </div>
+          ` : `
+            <p class="text-[10px] text-slate-400">
+              ${isMemberAdmin ? 'Full admin permissions' : `Lessons: ${canLessons ? 'Yes' : 'No'} • Subjects: ${canSubjects ? 'Yes' : 'No'} • Chat: ${canChat ? 'Allowed' : 'Muted'}`}
+            </p>
+          `}
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    window.openClassroomMenuHub = function() {
+      document.getElementById('classroomMenuHub').classList.remove('hidden');
+      document.getElementById('activeClassroomCard').classList.add('hidden');
+      syncHeaderActionButton();
+    };
+
+    window.enterActiveClassroomFeed = function() {
+      if (!userJoinedClassroomId || !classroomData) return;
+      document.getElementById('classroomMenuHub').classList.add('hidden');
+      document.getElementById('activeClassroomCard').classList.remove('hidden');
+      applyClassroomSectionVisibility();
+      syncHeaderActionButton();
+    };
+
+    window.switchActiveUserClassroom = async function(classroomId) {
+      if (!currentUser || !userJoinedClassrooms.includes(classroomId) || leavingClassroomIds.has(classroomId)) return;
+      userJoinedClassroomId = classroomId;
+      classroomData = allClassroomDetailsMap[classroomId] || classroomData;
+      ensureActiveClassroomSubject();
+      const cached = readClassroomCache(currentUser.uid);
+      classroomLessonsData = (cached && cached.lessonsByClassroom && Array.isArray(cached.lessonsByClassroom[classroomId]))
+        ? cached.lessonsByClassroom[classroomId]
+        : [];
+      window.activeClassroomSection = 'lessons';
+      updateHeader();
+      renderClassroomView();
+      enterActiveClassroomFeed();
+      writeClassroomCache(currentUser.uid);
+      listenToClassroom(classroomId);
+      setDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid), { activeClassroomId: classroomId }, { merge: true }).catch(() => {});
+    };
+
+    window.selectClassroomSubject = function(subjectId) {
+      window.activeClassroomSubjectId = subjectId;
+      window.activeClassroomSection = 'lessons';
+      renderClassroomView();
+    };
+
+    function renderClassroomSubjectsBar(canManageSubs) {
+      const pillsBox = document.getElementById('classroomSubjectsPills');
+      const addSubBtn = document.getElementById('ownerAddClassSubjectBtn');
+      if (!pillsBox || !classroomData) return;
+
+      addSubBtn.classList.toggle('hidden', !canManageSubs);
+      ensureActiveClassroomSubject();
+
+      const classSubjects = classroomData.subjects || [];
+      pillsBox.innerHTML = '';
+
+      if (!classSubjects.length) {
+        pillsBox.innerHTML = '<span class="text-[11px] text-slate-500 italic px-1">No subjects yet</span>';
+        return;
+      }
+
+      classSubjects.forEach(sub => {
+        const active = window.activeClassroomSection === 'lessons' && window.activeClassroomSubjectId === sub.id;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-center gap-1 flex-shrink-0';
+
+        const btn = document.createElement('button');
+        btn.onclick = () => window.selectClassroomSubject(sub.id);
+        btn.className = `px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition flex-shrink-0 ${
+          active ? 'bg-indigo-600 text-white' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+        }`;
+        btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${sub.color || '#6366f1'}"></span><span>${sub.title}</span>`;
+        wrapper.appendChild(btn);
+
+        if (canManageSubs) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.onclick = (e) => { e.stopPropagation(); handleDeleteClassroomSubjectById(sub.id); };
+          delBtn.title = 'Delete Classroom Subject';
+          delBtn.className = 'text-slate-500 hover:text-rose-400 text-xs px-1 transition';
+          delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+          wrapper.appendChild(delBtn);
+        }
+
+        pillsBox.appendChild(wrapper);
+      });
+    }
+
+    function renderClassroomView() {
+      const existingClassrooms = userJoinedClassrooms.filter(cid => !leavingClassroomIds.has(cid) && Boolean(allClassroomDetailsMap[cid]));
+      const hubList = document.getElementById('hubClassroomsList');
+      const countBadge = document.getElementById('hubClassroomCountBadge');
+      hubList.innerHTML = '';
+      countBadge.innerText = existingClassrooms.length;
+
+      if (!existingClassrooms.length) {
+        hubList.innerHTML = '<p class="text-xs text-slate-400 text-center py-4 italic">You have not joined any classrooms yet.</p>';
+      } else {
+        existingClassrooms.forEach(cid => {
+          const info = allClassroomDetailsMap[cid];
+          const isActive = userJoinedClassroomId === cid;
+          const isCreator = currentUser && info.ownerUid === currentUser.uid;
+          const isAdminRow = currentUser && (isCreator || (Array.isArray(info.adminUids) && info.adminUids.includes(currentUser.uid)));
+          const mCount = Array.isArray(info.memberIds) && info.memberIds.length ? info.memberIds.length : 1;
+
+          const card = document.createElement('div');
+          card.className = `p-3.5 rounded-2xl border transition flex flex-col gap-2.5 ${
+            isActive ? 'bg-indigo-950/35 border-indigo-500/50' : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-sm text-white truncate">${info.name}</span>
+                  <span class="px-2 py-0.5 text-[9px] font-semibold uppercase rounded-full ${isAdminRow ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${isCreator ? 'Owner' : (isAdminRow ? 'Admin' : 'Member')}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${mCount} ${mCount === 1 ? 'member' : 'members'} • Code: <span class="font-mono text-indigo-300">${info.classroomId || cid}</span></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="switchActiveUserClassroom('${cid}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${
+                isActive ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+              } transition">
+                ${isActive ? 'Enter' : 'Switch'}
+              </button>
+              <button type="button" onclick="leaveClassroomById('${cid}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition">
+                Leave
+              </button>
+              ${isCreator ? `
+                <button type="button" onclick="deleteClassroomForEveryoneById('${cid}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 border border-rose-500/30 transition">
+                  Delete
+                </button>
+              ` : ''}
+            </div>
+          `;
+          hubList.appendChild(card);
+        });
+      }
+
+      if (!userJoinedClassroomId || !classroomData || leavingClassroomIds.has(userJoinedClassroomId)) {
+        document.getElementById('classroomMenuHub').classList.remove('hidden');
+        document.getElementById('activeClassroomCard').classList.add('hidden');
+        syncHeaderActionButton();
+        return;
+      }
+
+      syncHeaderActionButton();
+      ensureActiveClassroomSubject();
+
+      const isAdmin = isClassroomAdmin();
+      const canPost = canPostClassroomLessons();
+      const canManageSubs = canManageClassroomSubjects();
+      const canMod = canModerateClassroom();
+      const memberIds = Array.isArray(classroomData.memberIds) && classroomData.memberIds.length
+        ? classroomData.memberIds
+        : [classroomData.ownerUid].filter(Boolean);
+
+      document.getElementById('classroomAvatarLetter').innerText = (classroomData.name || 'C').slice(0, 1).toUpperCase();
+      document.getElementById('classroomNameTitle').innerText = classroomData.name;
+      document.getElementById('classroomCodeDisplay').innerText = classroomData.classroomId;
+      document.getElementById('classroomMetaLine').innerText = `${memberIds.length} ${memberIds.length === 1 ? 'member' : 'members'} • Tap info for settings`;
+
+      document.getElementById('classroomRoleBadge').innerText = isClassroomOwner() ? 'Owner' : (isAdmin ? 'Admin' : 'Member');
+      document.getElementById('headerAddClassLessonBtn').classList.toggle('hidden', !canPost);
+      document.getElementById('classroomPermissionBanner').classList.toggle('hidden', canPost);
+
+      renderClassroomSubjectsBar(canManageSubs);
+      applyClassroomSectionVisibility();
+
+      if (window.activeClassroomSection === 'chat') {
+        renderClassroomChat();
+        return;
+      }
+
+      const listBox = document.getElementById('classroomLessonsList');
+      listBox.innerHTML = '';
+      const classSubjects = classroomData.subjects || [];
+      const activeSubObj = classSubjects.find(s => s.id === window.activeClassroomSubjectId);
+
+      if (!activeSubObj) {
+        listBox.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Add a classroom subject to view or post lessons.</p>';
+        return;
+      }
+
+      const filteredLessons = classroomLessonsData.filter(l => l.subjectId === activeSubObj.id);
+
+      if (!filteredLessons.length) {
+        listBox.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No classroom lessons in ${activeSubObj.title} yet.</p>`;
+      } else {
+        filteredLessons.forEach(lesson => {
+          const imgs = getLessonImagesArray(lesson);
+          const pdfs = getLessonPdfsArray(lesson);
+          const canDelete = currentUser && (isAdmin || canMod || lesson.authorUid === currentUser.uid);
+
+          const card = document.createElement('div');
+          card.className = 'p-3.5 sm:p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-2';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${activeSubObj.color || '#6366f1'}"></span>
+                <span class="text-xs font-bold text-indigo-400">${activeSubObj.title}</span>
+                <span class="text-[11px] text-slate-400">• ${formatClearDate(lesson.date)}</span>
+              </div>
+              ${canDelete ? `
+                <button type="button" onclick="handleDeleteClassroomLesson('${lesson.id}')" title="Delete Lesson" class="text-slate-500 hover:text-rose-400 text-xs p-1 transition">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              ` : ''}
+            </div>
+            <h4 class="text-sm font-bold text-white">${lesson.title}</h4>
+            <p class="text-xs text-slate-300 leading-relaxed whitespace-pre-line">${lesson.content}</p>
+            ${lesson.homework ? `<p class="text-xs text-amber-400 font-medium pt-1"><i class="fa-solid fa-pencil"></i> HW: ${lesson.homework}</p>` : ''}
+            ${buildLessonAttachmentsHtml(imgs, pdfs)}
+          `;
+          listBox.appendChild(card);
+        });
+      }
+    }
+
+    window.openAddClassroomLessonModal = function() {
+      if (!userJoinedClassroomId || !classroomData || !canPostClassroomLessons()) return;
+      ensureActiveClassroomSubject();
+      const select = document.getElementById('classLessonSubjectSelect');
+      select.innerHTML = '';
+
+      const classSubjects = classroomData.subjects || [];
+      if (!classSubjects.length) {
+        alert('Please add a classroom subject first.');
+        return;
+      }
+
+      classSubjects.forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub.id;
+        opt.innerText = sub.title;
+        if (window.activeClassroomSubjectId === sub.id) {
+          opt.selected = true;
+        }
+        select.appendChild(opt);
+      });
+
+      document.getElementById('classLessonTitle').value = '';
+      document.getElementById('classLessonContent').value = '';
+      document.getElementById('classLessonHomework').value = '';
+      document.getElementById('classLessonDate').valueAsDate = new Date();
+      window.clearClassroomLessonImages();
+      window.clearClassroomLessonPdfs();
+      document.getElementById('classroomLessonModal').classList.remove('hidden');
+    };
+
+    window.handleSaveClassroomLesson = async function(e) {
+      e.preventDefault();
+      if (!currentUser || !userJoinedClassroomId || !canPostClassroomLessons()) return;
+
+      const subjectId = document.getElementById('classLessonSubjectSelect').value;
+      const payload = {
+        subjectId,
+        date: document.getElementById('classLessonDate').value,
+        title: document.getElementById('classLessonTitle').value.trim(),
+        content: document.getElementById('classLessonContent').value.trim(),
+        homework: document.getElementById('classLessonHomework').value.trim() || null,
+        imageUrls: [...window.classroomFormImages],
+        pdfFiles: [...window.classroomFormPdfs],
+        authorUid: currentUser.uid,
+        createdAt: serverTimestamp()
+      };
+
+      if (estimateUtf8Bytes(JSON.stringify(payload)) > MAX_FIRESTORE_DOC_BYTES) {
+        alert('Total lesson size with attachments exceeds the database limit. Remove a large file or use a PDF link instead.');
+        return;
+      }
+
+      window.activeClassroomSection = 'lessons';
+      window.activeClassroomSubjectId = subjectId;
+      closeModal('classroomLessonModal');
+      document.getElementById('classLessonTitle').value = '';
+      document.getElementById('classLessonContent').value = '';
+      document.getElementById('classLessonHomework').value = '';
+      window.clearClassroomLessonImages();
+      window.clearClassroomLessonPdfs();
+      renderClassroomView();
+
+      try {
+        await addDoc(collection(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId, 'lessons'), payload);
+        backgroundSyncMemberMeta(userJoinedClassroomId);
+      } catch (err) {
+        alert('Failed to save classroom lesson: ' + err.message);
+      }
+    };
+
+    window.handleDeleteClassroomLesson = function(lessonId) {
+      if (!currentUser || !userJoinedClassroomId || !lessonId) return;
+      const targetLesson = classroomLessonsData.find(l => l.id === lessonId);
+      window.requestAppleConfirm({
+        title: 'Delete Classroom Lesson?',
+        message: targetLesson ? `Remove "${targetLesson.title}" from this classroom?` : 'This classroom lesson will be permanently deleted.',
+        confirmText: 'Delete',
+        icon: 'fa-book',
+        onConfirm: async () => {
+          const prevLessons = [...classroomLessonsData];
+          classroomLessonsData = classroomLessonsData.filter(l => l.id !== lessonId);
+          if (currentUser) writeClassroomCache(currentUser.uid);
+          renderClassroomView();
+          try {
+            await deleteDoc(doc(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId, 'lessons', lessonId));
+          } catch (err) {
+            classroomLessonsData = prevLessons;
+            if (currentUser) writeClassroomCache(currentUser.uid);
+            renderClassroomView();
+            alert('Failed to delete classroom lesson: ' + err.message);
+          }
+        }
+      });
+    };
+
+    window.openCreateClassroomModal = () => {
+      document.getElementById('newClassroomName').value = '';
+      document.getElementById('createClassroomModal').classList.remove('hidden');
+    };
+
+    window.openAddClassroomSubjectModal = () => {
+      if (!canManageClassroomSubjects()) return;
+      document.getElementById('newClassSubjectTitle').value = '';
+      document.getElementById('classroomSubjectModal').classList.remove('hidden');
+    };
+
+    window.handleCreateClassroomSubject = async function(e) {
+      e.preventDefault();
+      if (!currentUser || !userJoinedClassroomId || !canManageClassroomSubjects()) return;
+
+      const title = document.getElementById('newClassSubjectTitle').value.trim();
+      const color = document.getElementById('newClassSubjectColor').value;
+      if (!title) return;
+
+      const subObj = {
+        id: 'csub_' + Date.now().toString(36),
+        title,
+        color
+      };
+
+      closeModal('classroomSubjectModal');
+      document.getElementById('newClassSubjectTitle').value = '';
+
+      try {
+        await updateDoc(doc(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId), {
+          subjects: arrayUnion(subObj)
+        });
+        window.activeClassroomSubjectId = subObj.id;
+        window.activeClassroomSection = 'lessons';
+      } catch (err) {
+        alert('Failed to add classroom subject: ' + err.message);
+      }
+    };
+
+    window.handleDeleteClassroomSubjectById = function(subjectId) {
+      if (!currentUser || !userJoinedClassroomId || !classroomData || !canManageClassroomSubjects()) return;
+      const currentSubjects = Array.isArray(classroomData.subjects) ? classroomData.subjects : [];
+      const subObj = currentSubjects.find(s => s.id === subjectId);
+      if (!subObj) return;
+
+      window.requestAppleConfirm({
+        title: 'Delete Subject?',
+        message: `Delete "${subObj.title}" from this classroom?`,
+        confirmText: 'Delete',
+        icon: 'fa-folder-minus',
+        onConfirm: async () => {
+          const prevClassroom = { ...classroomData, subjects: [...currentSubjects] };
+          const nextSubjects = currentSubjects.filter(s => s.id !== subjectId);
+          classroomData = { ...classroomData, subjects: nextSubjects };
+          if (allClassroomDetailsMap[userJoinedClassroomId]) {
+            allClassroomDetailsMap[userJoinedClassroomId] = { ...allClassroomDetailsMap[userJoinedClassroomId], subjects: nextSubjects };
+          }
+          if (window.activeClassroomSubjectId === subjectId) {
+            window.activeClassroomSubjectId = nextSubjects.length ? nextSubjects[0].id : null;
+          }
+          if (currentUser) writeClassroomCache(currentUser.uid);
+          renderClassroomView();
+
+          try {
+            await updateDoc(doc(db, 'artifacts', APP_ID, 'classrooms', userJoinedClassroomId), {
+              subjects: nextSubjects
+            });
+          } catch (err) {
+            classroomData = prevClassroom;
+            if (allClassroomDetailsMap[userJoinedClassroomId]) {
+              allClassroomDetailsMap[userJoinedClassroomId] = { ...allClassroomDetailsMap[userJoinedClassroomId], subjects: prevClassroom.subjects };
+            }
+            if (currentUser) writeClassroomCache(currentUser.uid);
+            renderClassroomView();
+            alert('Failed to delete subject: ' + err.message);
+          }
+        }
+      });
+    };
+
+    window.openJoinClassroomModal = () => {
+      document.getElementById('joinClassroomCodeInput').value = '';
+      document.getElementById('joinClassroomModal').classList.remove('hidden');
+    };
+
+    window.handleCreateClassroom = async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const name = document.getElementById('newClassroomName').value.trim();
+      if (!name) return;
+
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let key = 'CLASS-';
+      for (let i = 0; i < 4; i++) key += chars.charAt(Math.floor(Math.random() * chars.length));
+
+      leavingClassroomIds.delete(key);
+      const displayName = getCurrentUserDisplayName();
+      const defaultClassroomSubjects = [
+        { id: 'csub_math', title: 'Math', color: '#6366f1' },
+        { id: 'csub_science', title: 'Science', color: '#10b981' }
+      ];
+
+      const payload = {
+        classroomId: key,
+        name,
+        ownerUid: currentUser.uid,
+        adminUids: [currentUser.uid],
+        memberIds: [currentUser.uid],
+        membersMeta: {
+          [currentUser.uid]: {
+            name: displayName,
+            email: currentUser.email || ''
+          }
+        },
+        memberPermissions: {},
+        allowAllSendChat: true,
+        allowAllPostLessons: false,
+        subjects: defaultClassroomSubjects,
+        createdAt: serverTimestamp()
+      };
+
+      userJoinedClassroomId = key;
+      if (!userJoinedClassrooms.includes(key)) userJoinedClassrooms.push(key);
+      classroomData = payload;
+      allClassroomDetailsMap[key] = { id: key, ...payload };
+      ensureActiveClassroomSubject();
+      window.activeClassroomSection = 'lessons';
+      closeModal('createClassroomModal');
+      updateHeader();
+      renderClassroomView();
+      enterActiveClassroomFeed();
+      writeClassroomCache(currentUser.uid);
+
+      try {
+        await setDoc(doc(db, 'artifacts', APP_ID, 'classrooms', key), payload);
+        await setDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid), {
+          classroomIds: arrayUnion(key),
+          activeClassroomId: key
+        }, { merge: true });
+        listenToClassroom(key);
+      } catch (err) {
+        alert('Failed to create classroom: ' + err.message);
+      }
+    };
+
+    window.handleJoinClassroom = async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const code = document.getElementById('joinClassroomCodeInput').value.trim().toUpperCase();
+      if (!code) return;
+
+      const displayName = getCurrentUserDisplayName();
+
+      try {
+        const snap = await getDoc(doc(db, 'artifacts', APP_ID, 'classrooms', code));
+        if (!snap.exists()) {
+          alert('Classroom code not found.');
+          return;
+        }
+
+        leavingClassroomIds.delete(code);
+        const existingData = snap.data();
+        userJoinedClassroomId = code;
+        if (!userJoinedClassrooms.includes(code)) userJoinedClassrooms.push(code);
+        classroomData = existingData;
+        allClassroomDetailsMap[code] = { id: code, ...existingData };
+        ensureActiveClassroomSubject();
+        window.activeClassroomSection = 'lessons';
+        closeModal('joinClassroomModal');
+        updateHeader();
+        renderClassroomView();
+        enterActiveClassroomFeed();
+        writeClassroomCache(currentUser.uid);
+        listenToClassroom(code);
+
+        await setDoc(doc(db, 'artifacts', APP_ID, 'classrooms', code), {
+          memberIds: arrayUnion(currentUser.uid),
+          membersMeta: {
+            [currentUser.uid]: {
+              name: displayName,
+              email: currentUser.email || ''
+            }
+          }
+        }, { merge: true });
+
+        await postClassroomSystemNotice(code, `${displayName} joined the classroom`, 'fa-user-plus');
+
+        setDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid), {
+          classroomIds: arrayUnion(code),
+          activeClassroomId: code
+        }, { merge: true }).catch(() => {});
+      } catch (err) {
+        alert('Failed to join classroom: ' + err.message);
+      }
+    };
+
+    window.leaveClassroomById = function(targetId) {
+      if (!currentUser || !targetId) return;
+      const info = allClassroomDetailsMap[targetId] || (userJoinedClassroomId === targetId ? classroomData : null);
+      const label = info && info.name ? `"${info.name}"` : 'this classroom';
+      const leavingName = getCurrentUserDisplayName();
+      const isLeavingOwner = Boolean(info && info.ownerUid === currentUser.uid);
+      const currentMembers = info && Array.isArray(info.memberIds) ? info.memberIds.filter(id => id !== currentUser.uid) : [];
+
+      window.requestAppleConfirm({
+        title: 'Leave Classroom?',
+        message: isLeavingOwner && currentMembers.length > 0
+          ? `You are the owner of ${label}. Leaving will transfer ownership to another member and notify the chat.`
+          : `You will leave ${label} and notify the classroom chat.`,
+        confirmText: 'Leave',
+        icon: 'fa-right-from-bracket',
+        onConfirm: async () => {
+          leavingClassroomIds.add(targetId);
+          try {
+            closeModal('classroomInfoModal');
+
+            await postClassroomSystemNotice(targetId, `${leavingName} left the classroom`, 'fa-right-from-bracket');
+
+            if (unsubClassroom && userJoinedClassroomId === targetId) { unsubClassroom(); unsubClassroom = null; }
+            if (unsubClassroomLessons && userJoinedClassroomId === targetId) { unsubClassroomLessons(); unsubClassroomLessons = null; }
+            if (unsubClassroomChat && userJoinedClassroomId === targetId) { unsubClassroomChat(); unsubClassroomChat = null; }
+
+            const nextAdmins = Array.isArray(info && info.adminUids)
+              ? info.adminUids.filter(id => id !== currentUser.uid)
+              : [];
+            const nextPerms = { ...((info && info.memberPermissions) || {}) };
+            delete nextPerms[currentUser.uid];
+
+            const classUpdate = {
+              memberIds: currentMembers,
+              adminUids: nextAdmins,
+              memberPermissions: nextPerms
+            };
+            if (isLeavingOwner && currentMembers.length > 0) {
+              const nextOwnerUid = currentMembers[0];
+              classUpdate.ownerUid = nextOwnerUid;
+              if (!classUpdate.adminUids.includes(nextOwnerUid)) {
+                classUpdate.adminUids.push(nextOwnerUid);
+              }
+              const nextOwnerName = (info.membersMeta && info.membersMeta[nextOwnerUid] && info.membersMeta[nextOwnerUid].name)
+                || `Member (${nextOwnerUid.slice(0, 6)})`;
+              await postClassroomSystemNotice(targetId, `${nextOwnerName} is now the classroom owner`, 'fa-crown');
+            }
+
+            await updateDoc(doc(db, 'artifacts', APP_ID, 'classrooms', targetId), classUpdate);
+
+            userJoinedClassrooms = userJoinedClassrooms.filter(id => id !== targetId);
+            delete allClassroomDetailsMap[targetId];
+            const remainingExisting = userJoinedClassrooms.filter(id => !leavingClassroomIds.has(id) && Boolean(allClassroomDetailsMap[id]));
+
+            if (userJoinedClassroomId === targetId) {
+              userJoinedClassroomId = remainingExisting.length ? remainingExisting[0] : null;
+              classroomData = userJoinedClassroomId ? allClassroomDetailsMap[userJoinedClassroomId] : null;
+              classroomLessonsData = [];
+              classroomChatMessages = [];
+              ensureActiveClassroomSubject();
+            }
+            writeClassroomCache(currentUser.uid);
+
+            await setDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid), {
+              classroomIds: userJoinedClassrooms,
+              activeClassroomId: userJoinedClassroomId || '',
+              classroomId: userJoinedClassroomId || ''
+            }, { merge: true });
+
+            if (userJoinedClassroomId && !unsubClassroom) listenToClassroom(userJoinedClassroomId);
+            if (!userJoinedClassroomId) openClassroomMenuHub();
+            updateHeader();
+            renderClassroomView();
+          } catch (err) {
+            leavingClassroomIds.delete(targetId);
+            alert('Failed to leave classroom: ' + err.message);
+          }
+        }
+      });
+    };
+
+    window.handleLeaveClassroom = function() {
+      if (!userJoinedClassroomId) return;
+      window.leaveClassroomById(userJoinedClassroomId);
+    };
+
+    async function purgeClassroomForEveryone(targetId) {
+      try {
+        const lessonsSnap = await getDocs(collection(db, 'artifacts', APP_ID, 'classrooms', targetId, 'lessons'));
+        for (const lessonDoc of lessonsSnap.docs) await deleteDoc(lessonDoc.ref);
+      } catch (_) {}
+
+      try {
+        const msgsSnap = await getDocs(collection(db, 'artifacts', APP_ID, 'classrooms', targetId, 'messages'));
+        for (const msgDoc of msgsSnap.docs) await deleteDoc(msgDoc.ref);
+      } catch (_) {}
+
+      await deleteDoc(doc(db, 'artifacts', APP_ID, 'classrooms', targetId));
+
+      try {
+        const usersSnap = await getDocs(collection(db, 'artifacts', APP_ID, 'users'));
+        for (const uDoc of usersSnap.docs) {
+          const uData = uDoc.data();
+          const uIds = Array.isArray(uData.classroomIds) ? uData.classroomIds : [];
+          if (uIds.includes(targetId) || uData.activeClassroomId === targetId || uData.classroomId === targetId) {
+            const nextIds = uIds.filter(id => id !== targetId);
+            const updates = { classroomIds: nextIds };
+            if (uData.activeClassroomId === targetId) updates.activeClassroomId = nextIds.length ? nextIds[0] : '';
+            if (uData.classroomId === targetId) updates.classroomId = nextIds.length ? nextIds[0] : '';
+            await setDoc(uDoc.ref, updates, { merge: true });
+          }
+        }
+      } catch (_) {}
+    }
+
+    window.deleteClassroomForEveryoneById = function(targetId) {
+      if (!currentUser || !targetId) return;
+      const info = allClassroomDetailsMap[targetId] || (userJoinedClassroomId === targetId ? classroomData : null);
+      if (!info || info.ownerUid !== currentUser.uid) return;
+
+      window.requestAppleConfirm({
+        title: 'Delete Classroom?',
+        message: `Permanently delete "${info.name}" and all its lessons and messages for everyone?`,
+        confirmText: 'Delete',
+        icon: 'fa-trash',
+        onConfirm: async () => {
+          leavingClassroomIds.add(targetId);
+          try {
+            closeModal('classroomInfoModal');
+            if (unsubClassroom && userJoinedClassroomId === targetId) { unsubClassroom(); unsubClassroom = null; }
+            if (unsubClassroomLessons && userJoinedClassroomId === targetId) { unsubClassroomLessons(); unsubClassroomLessons = null; }
+            if (unsubClassroomChat && userJoinedClassroomId === targetId) { unsubClassroomChat(); unsubClassroomChat = null; }
+
+            await purgeClassroomForEveryone(targetId);
+
+            userJoinedClassrooms = userJoinedClassrooms.filter(id => id !== targetId);
+            delete allClassroomDetailsMap[targetId];
+            const remainingExisting = userJoinedClassrooms.filter(id => !leavingClassroomIds.has(id) && Boolean(allClassroomDetailsMap[id]));
+
+            if (userJoinedClassroomId === targetId) {
+              userJoinedClassroomId = remainingExisting.length ? remainingExisting[0] : null;
+              classroomData = userJoinedClassroomId ? allClassroomDetailsMap[userJoinedClassroomId] : null;
+              classroomLessonsData = [];
+              classroomChatMessages = [];
+              ensureActiveClassroomSubject();
+            }
+            writeClassroomCache(currentUser.uid);
+
+            if (userJoinedClassroomId && !unsubClassroom) listenToClassroom(userJoinedClassroomId);
+            openClassroomMenuHub();
+            updateHeader();
+            renderClassroomView();
+          } catch (err) {
+            leavingClassroomIds.delete(targetId);
+            alert('Failed to delete classroom for everyone: ' + err.message);
+          }
+        }
+      });
+    };
+
+    window.handleDeleteClassroom = function() {
+      if (!userJoinedClassroomId) return;
+      window.deleteClassroomForEveryoneById(userJoinedClassroomId);
+    };
+
+    window.copyClassroomCode = function() {
+      if (classroomData) {
+        navigator.clipboard.writeText(classroomData.classroomId);
+        alert('Classroom code copied!');
+      }
+    };
+
+    window.handleCreateSubject = async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const title = document.getElementById('newSubjectTitle').value.trim();
+      const color = document.getElementById('newSubjectColor').value;
+      closeModal('subjectModal');
+      document.getElementById('newSubjectTitle').value = '';
+      const docRef = await addDoc(collection(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'subjects'), {
+        title,
+        color,
+        createdAt: serverTimestamp()
+      });
+      activeSubjectId = docRef.id;
+    };
+
+    window.handleDeletePrivateSubject = function(subjectId) {
+      if (!currentUser || !subjectId) return;
+      const sub = subjectsData.find(s => s.id === subjectId);
+      const subName = sub ? `"${sub.title}"` : 'this subject';
+
+      window.requestAppleConfirm({
+        title: 'Delete Subject?',
+        message: `Delete ${subName} and all of its private lessons?`,
+        confirmText: 'Delete',
+        icon: 'fa-folder-minus',
+        onConfirm: async () => {
+          const prevSubjects = [...subjectsData];
+          const prevLessons = [...lessonsData];
+          const prevActiveSubjectId = activeSubjectId;
+
+          subjectsData = subjectsData.filter(s => s.id !== subjectId);
+          lessonsData = lessonsData.filter(l => l.subjectId !== subjectId);
+          if (activeSubjectId === subjectId) {
+            activeSubjectId = subjectsData.length ? subjectsData[0].id : null;
+          }
+          writeCalendarCache(currentUser.uid);
+          renderSubjects();
+          updateHeader();
+          if (activeMainView === 'lessons') renderLessons();
+          if (activeMainView === 'home') window.renderCalendar();
+
+          try {
+            await deleteDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'subjects', subjectId));
+            const relatedLessons = prevLessons.filter(l => l.subjectId === subjectId);
+            for (const l of relatedLessons) {
+              if (!l.id.startsWith('temp_')) {
+                await deleteDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'lessons', l.id));
+              }
+            }
+          } catch (err) {
+            subjectsData = prevSubjects;
+            lessonsData = prevLessons;
+            activeSubjectId = prevActiveSubjectId;
+            writeCalendarCache(currentUser.uid);
+            renderSubjects();
+            updateHeader();
+            if (activeMainView === 'lessons') renderLessons();
+            alert('Failed to delete subject: ' + err.message);
+          }
+        }
+      });
+    };
+
+    window.handleDeletePrivateLesson = function(lessonId) {
+      if (!currentUser || !lessonId) return;
+      const targetLesson = lessonsData.find(l => l.id === lessonId);
+
+      window.requestAppleConfirm({
+        title: 'Delete Lesson?',
+        message: targetLesson ? `Remove "${targetLesson.title}" from your notes?` : 'This lesson will be permanently deleted.',
+        confirmText: 'Delete',
+        icon: 'fa-book',
+        onConfirm: async () => {
+          const prevLessons = [...lessonsData];
+          lessonsData = lessonsData.filter(l => l.id !== lessonId);
+          renderSubjects();
+          if (activeMainView === 'lessons') renderLessons();
+
+          try {
+            if (!lessonId.startsWith('temp_')) {
+              await deleteDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'lessons', lessonId));
+            }
+          } catch (err) {
+            lessonsData = prevLessons;
+            renderSubjects();
+            if (activeMainView === 'lessons') renderLessons();
+            alert('Failed to delete lesson: ' + err.message);
+          }
+        }
+      });
+    };
+
+    window.handleSaveLesson = async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const chosenSubjectId = document.getElementById('lessonSubjectSelect').value;
+      const payload = {
+        subjectId: chosenSubjectId,
+        date: document.getElementById('lessonDate').value,
+        title: document.getElementById('lessonTitle').value.trim(),
+        content: document.getElementById('lessonContent').value.trim(),
+        homework: document.getElementById('lessonHomework').value.trim() || null,
+        imageUrls: [...window.privateFormImages],
+        pdfFiles: [...window.privateFormPdfs],
+        createdAt: serverTimestamp()
+      };
+
+      if (estimateUtf8Bytes(JSON.stringify(payload)) > MAX_FIRESTORE_DOC_BYTES) {
+        alert('Total lesson size with attachments exceeds the database limit. Remove a large file or use a PDF link instead.');
+        return;
+      }
+
+      activeSubjectId = chosenSubjectId;
+      closeModal('lessonModal');
+      document.getElementById('lessonTitle').value = '';
+      document.getElementById('lessonContent').value = '';
+      document.getElementById('lessonHomework').value = '';
+      window.clearPrivateLessonImages();
+      window.clearPrivateLessonPdfs();
+      if (activeMainView === 'lessons') {
+        updateHeader();
+        renderSubjects();
+        renderLessons();
+      }
+
+      try {
+        await addDoc(collection(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'lessons'), payload);
+      } catch (err) {
+        alert('Failed to save lesson: ' + err.message);
+      }
+    };
+
+    window.handleSaveTest = async function(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const testId = document.getElementById('editingTestId').value;
+      const payload = {
+        subjectId: document.getElementById('testSubjectSelect').value,
+        date: document.getElementById('testDate').value,
+        title: document.getElementById('testTitle').value.trim()
+      };
+
+      if (testId) {
+        testsData = testsData.map(item => item.id === testId ? { ...item, ...payload } : item);
+      } else {
+        testsData = [...testsData, { id: 'temp_' + Date.now().toString(36), ...payload }];
+      }
+      writeCalendarCache(currentUser.uid);
+      closeModal('testModal');
+      if (activeMainView === 'home') window.renderCalendar();
+
+      try {
+        if (testId && !testId.startsWith('temp_')) {
+          await updateDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'tests', testId), payload);
+        } else {
+          await addDoc(collection(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'tests'), {
+            ...payload,
+            createdAt: serverTimestamp()
+          });
+        }
+      } catch (err) {
+        alert('Failed to save test: ' + err.message);
+      }
+    };
+
+    window.handleDeleteTest = function() {
+      if (!currentUser) return;
+      const testId = document.getElementById('editingTestId').value;
+      if (!testId) return;
+      const targetTest = testsData.find(item => item.id === testId);
+
+      window.requestAppleConfirm({
+        title: 'Delete Test?',
+        message: targetTest ? `Remove "${targetTest.title}" from your calendar?` : 'This test or quiz will be removed from your calendar.',
+        confirmText: 'Delete',
+        icon: 'fa-calendar-xmark',
+        onConfirm: async () => {
+          const prevTests = [...testsData];
+          testsData = testsData.filter(item => item.id !== testId);
+          writeCalendarCache(currentUser.uid);
+          closeModal('testModal');
+          if (activeMainView === 'home') window.renderCalendar();
+
+          try {
+            if (!testId.startsWith('temp_')) {
+              await deleteDoc(doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'tests', testId));
+            }
+          } catch (err) {
+            testsData = prevTests;
+            writeCalendarCache(currentUser.uid);
+            if (activeMainView === 'home') window.renderCalendar();
+            alert('Failed to delete test: ' + err.message);
+          }
+        }
+      });
+    };
+
+    // =========================================================================
+    // SUPABASE AUTHENTICATION UI & LOGIC
+    // =========================================================================
+
+    function clearAuthBanners() {
+      const errBox = document.getElementById('authError');
+      const errActions = document.getElementById('authErrorActions');
+      const okBox = document.getElementById('authSuccess');
+      if (errBox) errBox.classList.add('hidden');
+      if (errActions) {
+        errActions.classList.add('hidden');
+        errActions.innerHTML = '';
+      }
+      if (okBox) okBox.classList.add('hidden');
+    }
+
+    function showAuthError(message, options = {}) {
+      const errBox = document.getElementById('authError');
+      const errMsg = document.getElementById('authErrorMsg');
+      const errActions = document.getElementById('authErrorActions');
+      const okBox = document.getElementById('authSuccess');
+
+      if (okBox) okBox.classList.add('hidden');
+      errMsg.innerText = message;
+      errActions.innerHTML = '';
+
+      if (options.showSwitchToSignIn) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 font-semibold text-[11px] transition';
+        btn.innerText = 'Switch to Sign In';
+        btn.onclick = () => {
+          const currentEmail = document.getElementById('authEmail').value.trim();
+          window.switchAuthTab('signin');
+          document.getElementById('authEmail').value = currentEmail;
+          document.getElementById('authPassword').focus();
+        };
+        errActions.appendChild(btn);
+        errActions.classList.remove('hidden');
+      } else if (options.showResendVerification && options.email) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 font-semibold text-[11px] transition';
+        btn.innerText = 'Resend Verification Email';
+        btn.onclick = async () => {
+          btn.disabled = true;
+          btn.innerText = 'Sending...';
+          await resendSupabaseVerificationEmail(options.email);
+          btn.disabled = false;
+          btn.innerText = 'Resend Verification Email';
+        };
+        errActions.appendChild(btn);
+        errActions.classList.remove('hidden');
+      } else {
+        errActions.classList.add('hidden');
+      }
+
+      errBox.classList.remove('hidden');
+    }
+
+    function showAuthSuccess(message) {
+      const errBox = document.getElementById('authError');
+      const okBox = document.getElementById('authSuccess');
+      const okMsg = document.getElementById('authSuccessMsg');
+      if (errBox) errBox.classList.add('hidden');
+      okMsg.innerText = message;
+      okBox.classList.remove('hidden');
+    }
+
+    function setAuthLoading(isLoading) {
+      const btn = document.getElementById('authSubmitBtn');
+      const spinner = document.getElementById('authSubmitSpinner');
+      const text = document.getElementById('authSubmitBtnText');
+      if (!btn) return;
+      btn.disabled = isLoading;
+      spinner.classList.toggle('hidden', !isLoading);
+      if (isLoading) {
+        text.innerText = authMode === 'signup' ? 'Creating Account...' : 'Signing In...';
+      } else {
+        text.innerText = authMode === 'signup' ? 'Sign Up' : 'Sign In';
+      }
+    }
+
+    function isValidGmailAddress(email) {
+      return /^[^\s@]+@(gmail\.com|googlemail\.com)$/i.test((email || '').trim());
+    }
+
+    function showPendingVerificationScreen(email) {
+      pendingVerificationEmail = email;
+      clearAuthBanners();
+      document.getElementById('authTabsContainer').classList.add('hidden');
+      document.getElementById('authForm').classList.add('hidden');
+      document.getElementById('authFooterToggleBox').classList.add('hidden');
+      document.getElementById('pendingVerifyEmailText').innerText = email;
+      document.getElementById('authSubtitle').innerText = 'Confirm your Gmail to continue';
+      document.getElementById('authVerifyPendingBox').classList.remove('hidden');
+    }
+
+    window.resetVerificationStateToSignIn = function() {
+      const savedEmail = pendingVerificationEmail;
+      pendingVerificationEmail = '';
+      document.getElementById('authVerifyPendingBox').classList.add('hidden');
+      document.getElementById('authTabsContainer').classList.remove('hidden');
+      document.getElementById('authForm').classList.remove('hidden');
+      document.getElementById('authFooterToggleBox').classList.remove('hidden');
+      window.switchAuthTab('signin');
+      if (savedEmail) {
+        document.getElementById('authEmail').value = savedEmail;
+      }
+    };
+
+    async function resendSupabaseVerificationEmail(email) {
+      const targetEmail = (email || pendingVerificationEmail || document.getElementById('authEmail').value || '').trim().toLowerCase();
+      if (!targetEmail) {
+        showAuthError('Enter your Gmail address first.');
+        return;
+      }
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: targetEmail,
+        options: { emailRedirectTo: redirectTo }
+      });
+      if (error) {
+        showAuthError(mapSupabaseAuthError(error));
+      } else {
+        showAuthSuccess(`Verification email resent to ${targetEmail}. Check your inbox or spam folder.`);
+      }
+    }
+
+    window.handleResendVerification = async function() {
+      const btn = document.getElementById('resendVerificationBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Sending...';
+      }
+      await resendSupabaseVerificationEmail(pendingVerificationEmail);
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = 'Resend Verification Email';
+      }
+    };
+
+    function mapSupabaseAuthError(error) {
+      const msg = (error && error.message) ? error.message : 'Authentication failed. Please try again.';
+      const lower = msg.toLowerCase();
+
+      if (lower.includes('invalid login credentials')) {
+        return 'Invalid Gmail address or password. Please check your credentials and try again.';
+      }
+      if (lower.includes('email not confirmed')) {
+        return 'Your Gmail address has not been verified yet. Please click the confirmation link sent to your inbox.';
+      }
+      if (lower.includes('user already registered') || lower.includes('already been registered')) {
+        return 'This Gmail address is already registered. Please sign in instead.';
+      }
+      if (lower.includes('password should be at least')) {
+        return 'Password must be at least 6 characters long.';
+      }
+      if (lower.includes('rate limit') || lower.includes('too many requests')) {
+        return 'Too many attempts. Please wait a moment and try again.';
+      }
+      return msg;
+    }
+
+    async function syncSupabaseProfile(supaUser, explicitUsername = '') {
+      if (!supaUser || !supaUser.id) return;
+      const meta = supaUser.user_metadata || {};
+      const username = (
+        explicitUsername ||
+        meta.username ||
+        meta.display_name ||
+        meta.full_name ||
+        (supaUser.email ? supaUser.email.split('@')[0] : 'User')
+      ).trim();
+
+      try {
+        await supabase.from('profiles').upsert({
+          id: supaUser.id,
+          username,
+          email: supaUser.email || '',
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+      } catch (_) {
+        // Ignore if `profiles` table has not been provisioned yet; metadata is already stored on auth.users
+      }
+    }
+
+    window.switchAuthTab = function(mode) {
+      authMode = mode;
+      clearAuthBanners();
+      document.getElementById('authVerifyPendingBox').classList.add('hidden');
+      document.getElementById('authTabsContainer').classList.remove('hidden');
+      document.getElementById('authForm').classList.remove('hidden');
+      document.getElementById('authFooterToggleBox').classList.remove('hidden');
+
+      const tabSignIn = document.getElementById('tabSignIn');
+      const tabSignUp = document.getElementById('tabSignUp');
+      const nameGroup = document.getElementById('nameFieldGroup');
+      const nameInput = document.getElementById('authName');
+      const passInput = document.getElementById('authPassword');
+      const submitText = document.getElementById('authSubmitBtnText');
+      const subtitle = document.getElementById('authSubtitle');
+      const footerBtn = document.getElementById('authToggleFooterBtn');
+
+      if (mode === 'signup') {
+        tabSignIn.className = 'flex-1 py-1.5 rounded-lg transition text-slate-400 hover:text-slate-200';
+        tabSignUp.className = 'flex-1 py-1.5 rounded-lg transition text-white bg-indigo-600';
+        nameGroup.classList.remove('hidden');
+        nameInput.required = true;
+        passInput.setAttribute('autocomplete', 'new-password');
+        submitText.innerText = 'Sign Up';
+        subtitle.innerText = 'Create a new account with Gmail';
+        footerBtn.innerHTML = 'Already have an account? <span class="text-indigo-400 font-semibold underline underline-offset-2">Sign In</span>';
+      } else {
+        tabSignIn.className = 'flex-1 py-1.5 rounded-lg transition text-white bg-indigo-600';
+        tabSignUp.className = 'flex-1 py-1.5 rounded-lg transition text-slate-400 hover:text-slate-200';
+        nameGroup.classList.add('hidden');
+        nameInput.required = false;
+        passInput.setAttribute('autocomplete', 'current-password');
+        submitText.innerText = 'Sign In';
+        subtitle.innerText = 'Sign in to your workspace';
+        footerBtn.innerHTML = 'Don\'t have an account? <span class="text-indigo-400 font-semibold underline underline-offset-2">Sign Up</span>';
+      }
+    };
+
+    window.toggleAuthMode = function() {
+      window.switchAuthTab(authMode === 'signin' ? 'signup' : 'signin');
+    };
+
+    window.handleAuthSubmit = async function(e) {
+      e.preventDefault();
+      clearAuthBanners();
+
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const username = document.getElementById('authName').value.trim();
+
+      if (!isValidGmailAddress(email)) {
+        showAuthError('Please enter a valid Gmail address (ending in @gmail.com).');
+        return;
+      }
+
+      if (authMode === 'signup' && username.length < 2) {
+        showAuthError('Please enter a username (at least 2 characters).');
+        return;
+      }
+
+      setAuthLoading(true);
+
+      try {
+        if (authMode === 'signup') {
+          const redirectTo = `${window.location.origin}${window.location.pathname}`;
+          const { data, error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: {
+              emailRedirectTo: redirectTo,
+              data: {
+                username,
+                display_name: username,
+                full_name: username
+              }
+            }
+          });
+
+          if (error) {
+            const isDuplicate = /already registered|already been registered/i.test(error.message || '');
+            showAuthError(mapSupabaseAuthError(error), { showSwitchToSignIn: isDuplicate });
+            return;
+          }
+
+          // Supabase returns a user object with an empty `identities` array when email confirmation is enabled
+          // and the email is already registered in auth.users.
+          if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+            showAuthError('This Gmail address is already registered. Please sign in instead.', {
+              showSwitchToSignIn: true
+            });
+            return;
+          }
+
+          if (data && data.user) {
+            await syncSupabaseProfile(data.user, username);
+          }
+
+          // If email confirmation is required, session is null until the user clicks the email link
+          if (data && !data.session) {
+            showPendingVerificationScreen(email);
+            return;
+          }
+
+          // If email confirmation is disabled on the project, session is immediate and onAuthStateChange enters the app
+        } else {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password
+          });
+
+          if (error) {
+            const isUnconfirmed = /email not confirmed/i.test(error.message || '');
+            showAuthError(mapSupabaseAuthError(error), {
+              showResendVerification: isUnconfirmed,
+              email
+            });
+            return;
+          }
+
+          if (data && data.user) {
+            await syncSupabaseProfile(data.user);
+          }
+        }
+      } catch (err) {
+        showAuthError(mapSupabaseAuthError(err));
+      } finally {
+        setAuthLoading(false);
+      }
+    };
+
+    window.openSignOutModal = () => document.getElementById('signOutModal').classList.remove('hidden');
+    window.confirmSignOut = async () => {
+      closeModal('signOutModal');
+      await supabase.auth.signOut();
+    };
+
+    function normalizeSupabaseUser(supaUser) {
+      if (!supaUser) return null;
+      const meta = supaUser.user_metadata || {};
+      const displayName = (
+        meta.username ||
+        meta.display_name ||
+        meta.full_name ||
+        (supaUser.email ? supaUser.email.split('@')[0] : 'User')
+      ).trim();
+
+      return {
+        uid: supaUser.id,
+        id: supaUser.id,
+        displayName,
+        name: displayName,
+        email: supaUser.email || ''
+      };
+    }
+
+    function mountAuthenticatedUI(userObj) {
+      const displayName = userObj.displayName || userObj.name || (userObj.email ? userObj.email.split('@')[0] : 'User');
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('userNameDisplay').innerText = displayName;
+      if (userObj.email) document.getElementById('userEmail').innerText = userObj.email;
+      document.getElementById('userAvatar').innerText = displayName.slice(0, 1).toUpperCase();
+      if (userObj.uid) {
+        hydrateCalendarFromCache(userObj.uid);
+        hydrateClassroomFromCache(userObj.uid);
+        renderSubjects();
+      }
+      applyMainViewState();
+      window.renderCalendar();
+    }
+
+    function teardownUserListeners() {
+      if (unsubSubjects) { unsubSubjects(); unsubSubjects = null; }
+      if (unsubLessons) { unsubLessons(); unsubLessons = null; }
+      if (unsubTests) { unsubTests(); unsubTests = null; }
+      if (unsubUserDoc) { unsubUserDoc(); unsubUserDoc = null; }
+      if (unsubClassroom) { unsubClassroom(); unsubClassroom = null; }
+      if (unsubClassroomLessons) { unsubClassroomLessons(); unsubClassroomLessons = null; }
+      if (unsubClassroomChat) { unsubClassroomChat(); unsubClassroomChat = null; }
+    }
+
+    function startAuthenticatedWorkspace(normalizedUser) {
+      currentUser = normalizedUser;
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        uid: normalizedUser.uid,
+        name: normalizedUser.displayName,
+        email: normalizedUser.email
+      }));
+      mountAuthenticatedUI(normalizedUser);
+
+      if (activeUserUid === normalizedUser.uid) return;
+      activeUserUid = normalizedUser.uid;
+
+      teardownUserListeners();
+
+      unsubSubjects = onSnapshot(collection(db, 'artifacts', APP_ID, 'users', normalizedUser.uid, 'subjects'), (snap) => {
+        subjectsData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        ensureActiveSubject();
+        writeCalendarCache(normalizedUser.uid);
+        renderSubjects();
+        updateHeader();
+        if (activeMainView === 'home') window.renderCalendar();
+        else if (activeMainView === 'lessons') renderLessons();
+      });
+
+      unsubLessons = onSnapshot(query(collection(db, 'artifacts', APP_ID, 'users', normalizedUser.uid, 'lessons'), orderBy('date', 'desc')), (snap) => {
+        lessonsData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderSubjects();
+        if (activeMainView === 'lessons') renderLessons();
+      });
+
+      unsubTests = onSnapshot(query(collection(db, 'artifacts', APP_ID, 'users', normalizedUser.uid, 'tests'), orderBy('date', 'asc')), (snap) => {
+        testsData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        document.getElementById('badge-tests').innerText = testsData.length;
+        writeCalendarCache(normalizedUser.uid);
+        if (activeMainView === 'home') window.renderCalendar();
+      });
+
+      checkUserClassroom(normalizedUser.uid);
+    }
+
+    function handleSignedOutState() {
+      currentUser = null;
+      activeUserUid = null;
+      teardownUserListeners();
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+    }
+
+    // Hydrate cached session immediately while Supabase verifies token
+    try {
+      const cachedRaw = localStorage.getItem(SESSION_KEY);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        if (cached && cached.uid) {
+          currentUser = { uid: cached.uid, displayName: cached.name, email: cached.email };
+          mountAuthenticatedUI(currentUser);
+        }
+      }
+    } catch (_) {}
+
+    // Listen to Supabase Auth state changes (including automatic login upon email verification redirect)
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session && session.user) {
+        // Clean URL hash/query parameters left behind after email confirmation redirect
+        if (window.location.hash && (window.location.hash.includes('access_token') || window.location.hash.includes('type=signup'))) {
+          window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+        } else if (window.location.search && window.location.search.includes('code=')) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        const normalized = normalizeSupabaseUser(session.user);
+        startAuthenticatedWorkspace(normalized);
+
+        if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+          syncSupabaseProfile(session.user);
+        }
+      } else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
+        // Check if URL contains an auth error (e.g. expired confirmation link)
+        const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+        const queryParams = new URLSearchParams(window.location.search || '');
+        const urlErrorDesc = hashParams.get('error_description') || queryParams.get('error_description');
+
+        handleSignedOutState();
+
+        if (urlErrorDesc) {
+          showAuthError(decodeURIComponent(urlErrorDesc.replace(/\+/g, ' ')));
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
